@@ -171,7 +171,8 @@ export default async function StudentDashboardPage() {
   const { moodleId, name } = session.user;
 
   // Primary fetch: the student's enrolled courses (each carries live progress).
-  const rawCourses = await moodleAPI.getEnrolledCourses(moodleId);
+  // Always fresh so a just-enrolled course shows immediately (no log-out/in needed).
+  const rawCourses = await moodleAPI.getEnrolledCourses(moodleId, { revalidate: 0 });
   const courseIds = rawCourses.map((c) => c.id);
 
   // Enrich with everything else in parallel. Each is resilient: a failure or empty

@@ -38,6 +38,28 @@ export async function sendVerificationEmail(to: string, firstName: string, verif
   })
 }
 
+export async function sendPasswordResetEmail(to: string, firstName: string, resetUrl: string) {
+  const html = `
+    <div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0f172a">
+      <h2 style="color:#1A6EF5">Reset your KodeClass password</h2>
+      <p>Hi ${firstName}, we received a request to reset your password. Click below to choose a new one.</p>
+      <p style="margin:28px 0">
+        <a href="${resetUrl}" style="background:#1A6EF5;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;display:inline-block">
+          Reset my password
+        </a>
+      </p>
+      <p style="color:#64748b;font-size:13px">Or paste this link into your browser:<br>${resetUrl}</p>
+      <p style="color:#94a3b8;font-size:12px;margin-top:24px">This link expires in 1 hour. If you didn't request this, you can safely ignore this email — your password won't change.</p>
+    </div>`
+  await transporter().sendMail({
+    from: FROM,
+    to,
+    subject: 'Reset your KodeClass password',
+    text: `Reset your KodeClass password: ${resetUrl} (expires in 1 hour). If you didn't request this, ignore this email.`,
+    html,
+  })
+}
+
 /** Deliver a contact-form submission to the KodeClass inbox. */
 export async function sendContactEmail(params: {
   name: string

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { isValidWebhookSignature } from '@/lib/paystack'
 import { fulfillPayment } from '@/lib/payments'
 
@@ -30,6 +31,8 @@ export async function POST(req: NextRequest) {
     // Always 200 so Paystack doesn't retry endlessly; log failures for follow-up.
     if (!result.ok) console.error('[webhook] fulfill failed:', result.reason, event.data.reference)
     else if (result.alreadyProcessed) console.log('[webhook] replay ignored (already fulfilled):', event.data.reference)
+    // Refresh the buyer's cached course list so their dashboard updates immediately.
+    if (result.ok && result.userId) revalidateTag(`user:${result.userId}:courses`, 'max')
   }
 
   return NextResponse.json({ received: true })
