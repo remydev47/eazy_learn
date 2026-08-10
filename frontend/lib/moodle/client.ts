@@ -263,6 +263,24 @@ export const moodleAPI = {
     )
   },
 
+  /** Set a user's password (used by the password-reset flow). Requires a manual-auth user. */
+  setUserPassword(userId: number, password: string, opts?: CallOptions) {
+    return callMoodle<null>(
+      'core_user_update_users',
+      { users: [{ id: userId, password }] },
+      { revalidate: 0, ...opts },
+    )
+  },
+
+  /** Update a user's name fields. */
+  updateUserName(userId: number, firstname: string, lastname: string, opts?: CallOptions) {
+    return callMoodle<null>(
+      'core_user_update_users',
+      { users: [{ id: userId, firstname, lastname }] },
+      { revalidate: 0, ...opts },
+    )
+  },
+
   /** Set a custom profile field (by shortname) on a user, e.g. emailverified. */
   setUserCustomField(userId: number, shortname: string, value: string, opts?: CallOptions) {
     return callMoodle<null>(

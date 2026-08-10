@@ -9,6 +9,8 @@ export interface FulfillResult {
   reason?: string
   tier?: string
   enrolled?: number
+  /** Moodle user id that was enrolled — lets callers invalidate that user's cache. */
+  userId?: number
   /** True when there was nothing new to do (webhook replay / callback + webhook race). */
   alreadyProcessed?: boolean
 }
@@ -38,12 +40,12 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
       // this is a replay (Paystack retry, or callback + webhook both firing) — no-op.
       const enrolledCourses = await moodleAPI.getEnrolledCourses(userId, { revalidate: 0 }).catch(() => [])
       if (enrolledCourses.some((c) => c.id === courseId)) {
-        return { ok: true, enrolled: 0, alreadyProcessed: true }
+        return { ok: true, enrolled: 0, userId, alreadyProcessed: true }
       }
       await moodleAPI.enrolUser(userId, courseId)
       // (Any one-time side effect — e.g. a confirmation email — belongs HERE, after a
       //  fresh enrol, so replays short-circuit above and it fires exactly once.)
-      return { ok: true, enrolled: 1 }
+      return { ok: true, enrolled: 1, userId }
     } catch (err) {
       console.error('[payments] course enrol failed:', err)
       return { ok: false, reason: 'enrolment failed' }
@@ -65,7 +67,7 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
   const enrolledCourses = await moodleAPI.getEnrolledCourses(userId, { revalidate: 0 }).catch(() => [])
   const enrolledIds = new Set(enrolledCourses.map((c) => c.id))
   const toEnrol = courses.filter((c) => !enrolledIds.has(c.moodleId!))
-  if (toEnrol.length === 0) return { ok: true, tier: tier.id, enrolled: 0, alreadyProcessed: true }
+  if (toEnrol.length === 0) return { ok: true, tier: tier.id, enrolled: 0, userId, alreadyProcessed: true }
 
   let enrolled = 0
   for (const course of toEnrol) {
@@ -77,5 +79,5 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
     }
   }
   if (enrolled === 0) return { ok: false, reason: 'enrolment failed', tier: tier.id }
-  return { ok: true, tier: tier.id, enrolled }
+  return { ok: true, tier: tier.id, enrolled, userId }
 }

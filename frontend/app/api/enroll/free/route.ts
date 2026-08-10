@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { auth } from '@/lib/auth'
 import { getCatalogCourseBySlug } from '@/lib/moodle/catalog'
 import { getPricing, isFree } from '@/lib/pricing'
@@ -30,6 +31,8 @@ export async function POST(req: NextRequest) {
 
   try {
     await moodleAPI.enrolUser(session.user.moodleId, course.moodleId)
+    // Invalidate the student's cached course list so the dashboard reflects it at once.
+    revalidateTag(`user:${session.user.moodleId}:courses`, 'max')
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('[enroll/free]', err)

@@ -4,7 +4,7 @@ import { auth, signIn } from "@/lib/auth";
 import { AuthError } from "next-auth";
 
 interface LoginSearchParams {
-  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string; reset?: string }>;
 }
 
 const ROLE_HOME: Record<string, string> = {
@@ -14,7 +14,7 @@ const ROLE_HOME: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: LoginSearchParams) {
-  const { callbackUrl, error: errorParam } = await searchParams;
+  const { callbackUrl, error: errorParam, reset } = await searchParams;
 
   // Already signed in? Bounce them to their dashboard.
   const session = await auth();
@@ -58,6 +58,12 @@ export default async function LoginPage({ searchParams }: LoginSearchParams) {
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-8">
+          {reset ? (
+            <div className="mb-6 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
+              Your password has been updated. Sign in with your new password.
+            </div>
+          ) : null}
+
           {errorParam ? (
             <div className="mb-6 rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
               {errorParam.includes("email_not_verified")
@@ -84,9 +90,14 @@ export default async function LoginPage({ searchParams }: LoginSearchParams) {
               />
             </div>
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1.5">
-                Password
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="password" className="block text-sm font-medium text-slate-700">
+                  Password
+                </label>
+                <Link href="/forgot-password" className="text-xs font-medium text-[#1A6EF5] hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
               <input
                 id="password"
                 name="password"
