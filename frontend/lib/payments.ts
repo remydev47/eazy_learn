@@ -4,6 +4,8 @@ import { moodleAPI } from './moodle/client'
 import { getCatalog, mapMoodleCourse } from './moodle/catalog'
 import { getTierById } from './tiers'
 import { getPricing, coursePrice, tierPrice } from './pricing'
+import { siteOrigin } from './site-url'
+import type { PaymentReceipt } from './email'
 
 /**
  * The amount Paystack actually charged must cover the CURRENT server-side price.
@@ -38,6 +40,33 @@ export interface FulfillResult {
    * fulfilment skips anything already enrolled.
    */
   retryable?: boolean
+  /**
+   * Set only when this call enrolled something new: the receipt to email. Callers send
+   * it with `sendReceiptOnce()` (lib/receipts.ts) inside `after()`, so neither the
+   * buyer nor Paystack waits on the mail server. Replays never carry one.
+   */
+  receipt?: PaymentReceipt
+}
+
+function receiptFor(
+  tx: PaystackVerifyResult,
+  reference: string,
+  item: string,
+  courses: string[],
+  pending: number,
+  origin: string | undefined,
+): PaymentReceipt {
+  const site = siteOrigin(origin ?? '')
+  return {
+    to: tx.customer.email,
+    reference,
+    amountKes: tx.amount / 100,
+    item,
+    courses,
+    pending: pending || undefined,
+    paidAt: tx.paid_at ?? '',
+    dashboardUrl: /^https?:\/\//.test(site) ? `${site}/dashboard/student` : undefined,
+  }
 }
 
 /**
@@ -49,8 +78,11 @@ export interface FulfillResult {
  * Throws if Paystack or Moodle can't be reached (prices, the catalog and what the buyer
  * already has are never read from fallbacks here). Callers treat a throw like
  * `retryable: true`. An unknown reference is a permanent failure, not a throw.
+ *
+ * `origin` (the request's origin) is only a fallback for the receipt's dashboard link;
+ * AUTH_URL wins when set (see lib/site-url.ts).
  */
-export async function fulfillPayment(reference: string): Promise<FulfillResult> {
+export async function fulfillPayment(reference: string, origin?: string): Promise<FulfillResult> {
   let tx: PaystackVerifyResult
   try {
     tx = await verifyTransaction(reference)
@@ -75,7 +107,8 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
       // Price by the course's real level in Moodle, not by anything in metadata.
       const { courses } = await moodleAPI.getCoursesByField('id', String(courseId), { revalidate: 0 })
       if (!courses?.[0]) return { ok: false, reason: `course ${courseId} not found` }
-      const short = underpaymentReason(tx, coursePrice(pricing, mapMoodleCourse(courses[0]).level))
+      const course = mapMoodleCourse(courses[0])
+      const short = underpaymentReason(tx, coursePrice(pricing, course.level))
       if (short) {
         console.error('[payments] refused course payment:', short, reference)
         return { ok: false, reason: short }
@@ -89,9 +122,9 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
         return { ok: true, enrolled: 0, userId, alreadyProcessed: true }
       }
       await moodleAPI.enrolUser(userId, courseId)
-      // (Any one-time side effect — e.g. a confirmation email — belongs HERE, after a
-      //  fresh enrol, so replays short-circuit above and it fires exactly once.)
-      return { ok: true, enrolled: 1, userId }
+      // A fresh enrol (replays returned above), so this is the one place for one-time
+      // side effects such as the receipt.
+      return { ok: true, enrolled: 1, userId, receipt: receiptFor(tx, reference, course.title, [course.title], 0, origin) }
     } catch (err) {
       console.error('[payments] course enrol failed:', err)
       return { ok: false, reason: 'enrolment failed', retryable: true }
@@ -122,10 +155,12 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
   if (toEnrol.length === 0) return { ok: true, tier: tier.id, enrolled: 0, userId, alreadyProcessed: true }
 
   let enrolled = 0
+  const added: string[] = []
   for (const course of toEnrol) {
     try {
       await moodleAPI.enrolUser(userId, course.moodleId!)
       enrolled++
+      added.push(course.title)
     } catch (err) {
       console.error(`[payments] enrol failed (course ${course.moodleId}):`, err)
     }
@@ -133,5 +168,10 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
   if (enrolled === 0) return { ok: false, reason: 'enrolment failed', tier: tier.id, retryable: true }
   // Some courses failed: report success for what was enrolled, and ask for a retry
   // so the replay enrols the rest.
-  return { ok: true, tier: tier.id, enrolled, userId, retryable: enrolled < toEnrol.length }
+  // The receipt lists what this run added. A replay that adds the rest also carries
+  // one, but sendReceiptOnce() sends only the first per reference.
+  return {
+    ok: true, tier: tier.id, enrolled, userId, retryable: enrolled < toEnrol.length,
+    receipt: receiptFor(tx, reference, `${tier.name} tier`, added, toEnrol.length - enrolled, origin),
+  }
 }

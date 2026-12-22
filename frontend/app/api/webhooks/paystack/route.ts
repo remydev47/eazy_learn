@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { revalidateTag } from 'next/cache'
 import { isValidWebhookSignature } from '@/lib/paystack'
 import { fulfillPayment } from '@/lib/payments'
+import { sendReceiptOnce } from '@/lib/receipts'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,13 +31,15 @@ export async function POST(req: NextRequest) {
     const reference = event.data.reference
     let result
     try {
-      result = await fulfillPayment(reference)
+      result = await fulfillPayment(reference, req.nextUrl.origin)
     } catch (err) {
       // Paystack or Moodle unreachable: ask Paystack to retry later.
       console.error('[webhook] fulfil threw; asking Paystack to retry:', reference, err)
       return NextResponse.json({ error: 'temporarily_unavailable' }, { status: 503 })
     }
     if (result.ok && result.userId) revalidateTag(`user:${result.userId}:courses`, 'max')
+    const receipt = result.receipt
+    if (receipt) after(() => sendReceiptOnce(receipt)) // after the response; never blocks the 200/503
     if (result.retryable) {
       // 5xx makes Paystack retry (it retries for up to 72 hours); the replay only
       // enrols what's still missing.

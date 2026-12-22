@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { CheckCircle2, Clock, XCircle } from 'lucide-react'
+import { after } from 'next/server'
 import { fulfillPayment, type FulfillResult } from '@/lib/payments'
+import { sendReceiptOnce } from '@/lib/receipts'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +27,9 @@ export default async function PaymentCallbackPage({
       result = { ok: false, retryable: true, reason: 'temporarily unavailable' }
     }
   }
+  // Email the receipt after the page is sent (AUTH_URL gives its dashboard link).
+  const receipt = result.receipt
+  if (receipt) after(() => sendReceiptOnce(receipt))
   // Not finished yet, but nothing is wrong with the payment: the webhook will finish it.
   const pending = !result.ok && result.retryable
 

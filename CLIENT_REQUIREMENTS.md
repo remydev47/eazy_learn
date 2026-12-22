@@ -122,7 +122,7 @@ For sending receipts, course updates, and contact form messages.
 - [ ] **Do you have a business email?** (e.g., `info@ezaytech.com`)
 - [ ] **If yes, what provider?** (Gmail/Google Workspace, Zoho, Outlook, etc.)
 - [ ] **What email address should "from" emails come from?** (e.g., `noreply@ezaytech.com`, `hello@ezaytech.com`)
-- [ ] **What email should contact form messages go to?**
+- [ ] **What email should contact form messages, and replies to payment receipts, go to?**
 
 ---
 

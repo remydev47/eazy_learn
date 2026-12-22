@@ -118,7 +118,7 @@ In the Vercel project → **Settings → Environment Variables**, add (Productio
 | `GMAIL_USER` / `GMAIL_APP_PASSWORD` | *(the account that sends verification, reset and contact emails)* |
 | `CONTACT_EMAIL` | *(inbox that receives contact-form messages)* |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | *(recommended: Cloudflare → Turnstile → add a widget for your domain. Turns on the CAPTCHA on signup, forgot-password and contact. Off unless both are set. The site key is built into the page, so **redeploy** after changing it)* |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | *(recommended — makes the login/signup/reset/contact rate limits shared across all server instances; without them each instance counts separately)* |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | *(recommended — makes the login/signup/reset/contact rate limits shared across all server instances, and stops two instances from both emailing a payment receipt; without them each instance counts separately)* |
 
 > Every variable, with comments, is in [`frontend/.env.example`](frontend/.env.example). Keep this table and that file in sync.
 
@@ -142,6 +142,10 @@ The webhook answers **503** when it couldn't finish an enrolment (Moodle or Pays
 course that failed to enrol). Paystack then retries for up to 72 hours, and each retry enrols only what is
 still missing. A few failed deliveries during a Moodle outage are expected; failures that keep coming
 mean Moodle needs attention (see the logs below).
+
+After a successful enrolment the site emails the buyer a receipt from `GMAIL_USER` (replies go to
+`CONTACT_EMAIL`). Paystack can also email customers its own receipt: check your Paystack settings, and
+turn one of them off if buyers get two.
 
 ---
 
@@ -167,7 +171,7 @@ The full list and current state are in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 
 - [ ] **Rotate `MOODLE_TOKEN`** after deploying the Phase 0 fixes (`rotate-token.sh`, see Ongoing operations below). The old dev token is in git history.
 - [ ] **Vercel Pro**: required for a commercial site.
-- [ ] **Upstash Redis** env vars set, so rate limits are shared across instances.
+- [ ] **Upstash Redis** env vars set, so rate limits (and the once-per-payment receipt check) are shared across instances.
 - [ ] **Turnstile keys** set (both), then redeploy. Check that the widget appears on `/signup` and that a signup still works.
 - [ ] **Paystack live mode**: live secret key in Vercel and the live webhook URL set (step 2.4).
 - [ ] **GitHub secret scanning + push protection** on for the repo (see `.githooks/README.md`).

@@ -125,7 +125,7 @@ Checkout is built on **Paystack**: M-Pesa and cards, in **KES**. The client open
 
 ---
 
-## 7. Email (verification, password reset, contact form)
+## 7. Email (verification, password reset, payment receipts, contact form)
 
 Emails are sent through **Gmail SMTP** (nodemailer).
 
@@ -133,7 +133,8 @@ Emails are sent through **Gmail SMTP** (nodemailer).
 |---|---|
 | Sending account | **[REQUIRED]** Google Workspace on the client's domain (recommended; better deliverability) or a Gmail account. It needs 2-Step Verification and an **app password** |
 | From address | That account's address, e.g. `no-reply@<domain>` |
-| Contact-form destination | **[REQUIRED]** Inbox that receives contact-form messages (`CONTACT_EMAIL`) |
+| Contact-form destination | **[REQUIRED]** Inbox that receives contact-form messages and replies to payment receipts (`CONTACT_EMAIL`) |
+| Sending volume | Gmail limits how much one account sends per day (about 500 for a personal account, about 2,000 for Workspace). Every signup, password reset and payment sends one email |
 | Support address shown on the site | **[REQUIRED]** Appears on the Privacy, Terms and Help pages |
 | SPF / DKIM / DMARC | The developer adds the DNS records for the sending domain so mail doesn't land in spam |
 

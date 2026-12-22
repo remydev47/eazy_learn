@@ -11,6 +11,11 @@ function transporter() {
   return nodemailer.createTransport({
     service: 'gmail',
     auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD },
+    // nodemailer waits up to 2 min to connect and 10 min on a stalled socket by
+    // default; give up much sooner so a Gmail hiccup can't hang the request.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   })
 }
 
@@ -98,5 +103,76 @@ export async function sendContactEmail(params: {
       `<p><strong>Email:</strong> ${esc(params.email)}</p>` +
       `<p><strong>Topic:</strong> ${esc(params.topic || '-')}</p><hr/>` +
       `<p>${esc(params.message).replace(/\n/g, '<br>')}</p>`,
+  })
+}
+
+export interface PaymentReceipt {
+  to: string
+  reference: string
+  amountKes: number
+  /** What was bought: a course title, or a tier name like "Beginner Track". */
+  item: string
+  /** Titles of the courses this payment just unlocked. */
+  courses: string[]
+  /** Tier only: courses still being added (a retry finishes them). */
+  pending?: number
+  paidAt: string // ISO time from Paystack
+  /** Absolute link to the learner's dashboard, when the site origin is known. */
+  dashboardUrl?: string
+}
+
+/** Receipt and enrolment confirmation after a successful payment. */
+export async function sendPaymentReceipt(r: PaymentReceipt) {
+  const amount = `KES ${r.amountKes.toLocaleString('en-KE')}`
+  const paid = new Date(r.paidAt)
+  const date = Number.isNaN(paid.getTime())
+    ? ''
+    : paid.toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Nairobi' })
+  const pendingLine = r.pending
+    ? `${r.pending} more course${r.pending === 1 ? ' is' : 's are'} being added and will appear on your dashboard shortly.`
+    : ''
+  const row = (label: string, value: string) =>
+    `<tr><td style="padding:6px 0;color:#64748b">${label}</td><td style="padding:6px 0;text-align:right;font-weight:600">${value}</td></tr>`
+  const html = `
+    <div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0f172a">
+      <h2 style="color:#1A6EF5">Payment received. You're enrolled!</h2>
+      <p>Thanks for learning with KodeClass. Keep this email as your receipt.</p>
+      <table style="width:100%;border-collapse:collapse;margin:20px 0;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0">
+        ${row('Item', esc(r.item))}
+        ${row('Amount paid', esc(amount))}
+        ${date ? row('Date', esc(date)) : ''}
+        ${row('Reference', `<span style="font-family:monospace">${esc(r.reference)}</span>`)}
+      </table>
+      <p style="margin-bottom:6px">You now have access to:</p>
+      <ul style="margin-top:0">${r.courses.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+      ${pendingLine ? `<p style="color:#64748b">${esc(pendingLine)}</p>` : ''}
+      ${r.dashboardUrl ? `
+      <p style="margin:28px 0">
+        <a href="${esc(r.dashboardUrl)}" style="background:#1A6EF5;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;display:inline-block">
+          Start learning
+        </a>
+      </p>` : ''}
+      <p style="color:#94a3b8;font-size:12px;margin-top:24px">Questions about this payment? Reply to this email and quote the reference above.</p>
+    </div>`
+  const text = [
+    "Payment received. You're enrolled!",
+    `Item: ${oneLine(r.item)}`,
+    `Amount paid: ${amount}`,
+    date ? `Date: ${date}` : null,
+    `Reference: ${oneLine(r.reference)}`,
+    '',
+    'You now have access to:',
+    ...r.courses.map((c) => `- ${oneLine(c)}`),
+    pendingLine || null,
+    r.dashboardUrl ? `Start learning: ${r.dashboardUrl}` : null,
+  ].filter((l) => l !== null).join('\n')
+  await transporter().sendMail({
+    from: FROM,
+    to: r.to,
+    // "Reply to this email" should reach a person, not the sending account.
+    replyTo: process.env.CONTACT_EMAIL || undefined,
+    subject: `Your KodeClass receipt: ${oneLine(r.item, 80)}`,
+    text,
+    html,
   })
 }

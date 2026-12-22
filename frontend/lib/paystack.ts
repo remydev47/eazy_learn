@@ -26,6 +26,8 @@ export interface PaystackVerifyResult {
   reference: string
   metadata: Record<string, unknown>
   customer: { email: string }
+  /** ISO time the payment completed. */
+  paid_at?: string
 }
 
 /** Initialize a Paystack transaction. amount is in the major unit (KES); we convert to subunit. */
