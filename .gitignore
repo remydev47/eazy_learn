@@ -1,1 +1,4 @@
 .vercel
+
+# Personal Claude Code settings: machine-specific, and may contain secrets.
+.claude/settings.local.json
