@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-22 (Phase 1 started on branch `feat/phase-1-foundation`: lint clean-up)
+> **Last updated:** 2026-12-22 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -25,7 +25,7 @@ Tasks only the owner can do. They're collected here instead of interrupting the 
 |---|---|---|---|
 | 1 | **Push** `fix/phase-0-security` and `feat/phase-1-foundation`, open the Phase 0 PR and merge it, then deploy | Tell Claude "push", or `git push`; GitHub → Pull requests | Everything below that touches production |
 | 2 | **Rotate the Moodle token** after the Phase 0 deploy | On the VPS: `bash ./rotate-token.sh` → Vercel `MOODLE_TOKEN` → redeploy → `bash ./rotate-token.sh --revoke-old` ([steps](infra/moodle/README.md#rotating-the-web-service-token)) | Closes the leaked dev token (commit `b05d979`) |
-| 3 | **GitHub secret scanning + push protection** | GitHub repo → Settings → Code security → enable both | Server-side backstop for the local hooks |
+| 3 | **GitHub secret scanning + push protection**, and **require CI before merging** | GitHub repo → Settings → Code security → enable both; Settings → Branches → add a rule for `main` → require status checks "Lint, typecheck, build", "Dependency audit", "Secret scan" (they appear after the first CI run) | Server-side backstop for the local hooks; nothing merges red |
 | 4 | **Upstash Redis** (free tier) | upstash.com → create a Redis database → copy the REST URL and token → Vercel env `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Rate limits shared across all server instances |
 | 5 | **Cloudflare Turnstile** | Cloudflare → Turnstile → Add widget (your domain + `localhost`) → Vercel env `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` → redeploy | Turns the CAPTCHA on |
 | 6 | **Vercel Pro** | Vercel → team Settings → Billing | Commercial use is allowed only on Pro |
@@ -102,8 +102,8 @@ The remaining Phase 0 steps are owner actions 1–5 above.
 
 **Doable now (no Moodle needed):**
 - [x] ESLint clean (was 5 errors, 5 warnings). The clock is read in Server Components through `lib/request-time.ts`; reset-password reads its token from `searchParams`; unused code removed. The instructor overview's "Avg. Completion" now shows "—": the old number was the instructor's own progress, not the class average.
-- [ ] Node version: `engines` + `.nvmrc`
-- [ ] CI (GitHub Actions): lint, typecheck, build, audit, secret scan
+- [x] Node version: `26.x` in `engines` + `frontend/.nvmrc` (Vercel supports 26.x, 24.x, 22.x; 26 is its default)
+- [x] CI (GitHub Actions, `.github/workflows/ci.yml`): lint at 0 warnings, typecheck, build, `npm audit` (prod, high+), secret scan of the tree and of every PR commit, scanner self-test
 - [ ] Timeouts on Moodle requests
 - [ ] Rendering: move `auth()` out of the root layout so ISR works; `loading.tsx` / `error.tsx`; evaluate `use cache` + `cacheTag`
 - [ ] Brand config: one file for name, contact emails, currency, locale and colours
@@ -155,7 +155,7 @@ The remaining Phase 0 steps are owner actions 1–5 above.
 | Instructor overview "Avg. Completion" shows "—" | No class-average completion yet | Phase 1 plugin aggregates |
 | `KES` / `en-KE` hard-coded in about 64 files | Changing currency or country is a code change | Phase 1 brand config |
 | npm audit: 2 moderate (`@tailwindcss/typography` → `postcss-selector-parser`) | Build-time only | Wait for an upstream fix |
-| No automated tests or CI | Regressions caught manually | Phase 1 engineering |
+| No end-to-end tests (CI covers lint, types, build, audit, secrets) | User flows are checked manually | Phase 1 Playwright (needs Moodle) |
 
 ---
 
@@ -172,3 +172,4 @@ The remaining Phase 0 steps are owner actions 1–5 above.
 | 2026-12-22 | Email-link signing: 9 cases (prod without `AUTH_SECRET` refuses; a token forged with the old fallback is rejected) | Pass |
 | 2026-12-22 | Production build + server with test keys: contact, forgot-password and register refuse without a token and pass with one; widget box on all 3 pages | Pass |
 | 2026-12-22 | `eslint .` (whole frontend) and `tsc --noEmit` after the lint clean-up | 0 errors, 0 warnings; pass |
+| 2026-12-22 | CI steps run locally: clean `npm ci` (lockfile in sync), lint `--max-warnings=0`, `tsc`, `npm audit --omit=dev --audit-level=high`, secret scan `--all` and `--push main..HEAD`; workflow YAML parses | Pass. The workflow itself first runs on GitHub after the push |

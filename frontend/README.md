@@ -8,7 +8,7 @@ Architecture and conventions: [../CLAUDE.md](../CLAUDE.md). Current status: [../
 
 ## Prerequisites
 
-- Node.js 22 or newer (developed on Node 26), npm 11
+- **Node.js 26** (pinned in `.nvmrc` and `package.json` `engines`; Vercel uses the same major), npm 11
 - A Moodle backend. For local work, use the Docker stack in [../infra/moodle](../infra/moodle/README.md) (needs Docker).
 - Git Bash (Windows) or any POSIX shell, used by the secret-scanning hooks
 
@@ -41,6 +41,8 @@ Every environment variable is listed with an explanation in [.env.example](.env.
 | `npm run lint` | ESLint |
 | `npx tsc --noEmit` | Typecheck |
 | `npm run secret-scan` | Scan every tracked file for secrets |
+
+CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs lint with `--max-warnings=0`, typecheck, build, `npm audit --omit=dev --audit-level=high` and the secret scans on every pull request and push to `main`. Run the same commands locally before pushing.
 
 ## Security notes
 

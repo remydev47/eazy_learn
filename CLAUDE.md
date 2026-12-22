@@ -21,6 +21,7 @@ A learning platform with a custom **Next.js frontend** (marketing site, catalog,
 | [frontend/README.md](frontend/README.md) | Local development setup | dev setup, scripts or prerequisites change |
 | [infra/moodle/README.md](infra/moodle/README.md) | Moodle Docker stack, setup and seed scripts, token rotation | anything in `infra/` or the web-service function list changes |
 | [.githooks/README.md](.githooks/README.md) | Secret-scanning hooks | the scanner, its rules or the hooks change |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | CI steps | a check is added or changed; keep it in step with the commands below |
 | [docs/KodeClass-Course-Setup-Guide.html](docs/KodeClass-Course-Setup-Guide.html) | Guide for staff setting up courses in Moodle | how category, level, thumbnail, pricing or content display works changes |
 | [client-requirements.md](client-requirements.md), [CLIENT_REQUIREMENTS.md](CLIENT_REQUIREMENTS.md) | What to ask a client for (technical / plain-language) | an integration (payments, email, hosting, auth) changes |
 | [docs/archive/](docs/archive/) | Frozen history | never |
@@ -39,7 +40,8 @@ A learning platform with a custom **Next.js frontend** (marketing site, catalog,
 | Live classes | Jitsi (`meet.jit.si`), with room names derived from the course slug |
 | Rate limits | Upstash Redis REST, with an in-memory fallback |
 | CAPTCHA | Cloudflare Turnstile on signup, forgot-password and contact; off until both keys are set |
-| Hosting | Vercel (root directory `frontend`); Moodle on a Docker VPS |
+| Hosting | Vercel (root directory `frontend`, Node 26 via `engines`); Moodle on a Docker VPS |
+| CI | GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)): lint (0 warnings), typecheck, build, audit, secret scans |
 
 Brand: **KodeClass** (`kodeclass.com`, Moodle at `lms.kodeclass.com`). Older docs and infra examples say "Ezay Tech" or `ezaytech.co.ke`. The `ezay-moodle-*` container names are real; don't rename them.
 
@@ -100,4 +102,4 @@ bash ../scripts/secret-scan.test.sh   # scanner self-test (~90s on Windows)
 
 Local Moodle: `cd infra/moodle && docker compose up -d && ./setup-webservices.sh`. See [infra/moodle/README.md](infra/moodle/README.md).
 
-There are no automated tests or CI yet; that is on the roadmap in PROJECT_STATUS.md.
+CI runs the commands above on every PR and push to `main`; keep them passing locally before you commit. There are no automated end-to-end tests yet (Playwright is on the Phase 1 roadmap).

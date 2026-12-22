@@ -1,0 +1,92 @@
+# Runs on every pull request and on pushes to main.
+# Keep in step with the commands in CLAUDE.md and frontend/README.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  frontend:
+    name: Lint, typecheck, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint -- --max-warnings=0
+      - run: npx tsc --noEmit
+
+      # The build doesn't need a reachable Moodle: catalog fetches fail soft.
+      # Placeholder values only; real secrets live in Vercel, never in CI.
+      - run: npm run build
+        env:
+          MOODLE_URL: http://127.0.0.1:9
+          NEXT_PUBLIC_MOODLE_URL: http://127.0.0.1:9
+          MOODLE_TOKEN: ci-placeholder
+          AUTH_SECRET: ci-placeholder-not-a-real-secret
+          AUTH_URL: http://localhost:3000
+          AUTH_TRUST_HOST: "true"
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: frontend/.nvmrc
+      # Production dependencies only; fails on high or critical advisories.
+      - run: npm audit --omit=dev --audit-level=high
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # full history, so a PR's commits can be scanned
+          persist-credentials: false
+
+      - name: Scan every tracked file
+        run: bash scripts/secret-scan.sh --all
+
+      - name: Scan every commit in the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/secret-scan.sh --push "${BASE_SHA}..${HEAD_SHA}"
+
+      - name: Scanner self-test
+        run: bash scripts/secret-scan.test.sh
