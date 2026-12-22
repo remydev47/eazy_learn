@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user; Phase 2 started: sitemap, robots.txt, page and course metadata, structured data, and the Moodle course thumbnails Next 16 refused; course pages fixed for hidden courses, short names that need encoding, and uploaded images on the dashboards; dead code removed; misleading copy removed, course pages list the real lessons, and the player no longer shows what Moodle hides)
+> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user; Phase 2 started: sitemap, robots.txt, page and course metadata, structured data, and the Moodle course thumbnails Next 16 refused; course pages fixed for hidden courses, short names that need encoding, and uploaded images on the dashboards; dead code removed; misleading copy removed, course pages list the real lessons, and the player no longer shows what Moodle hides; a default share image for every page)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -144,7 +144,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
   - `/instructors` now lists the real teachers from Moodle.
   - Moodle names and summaries are decoded before display (`htmlToText()`): "Q&A" used to show as "Q&amp;A", and summaries showed "&nbsp;".
 - [x] **Course pages: real lesson titles and instructors** (the teachers are on `/instructors`; the course page keeps no instructor section, at the client's request).
-- [ ] **Share image:** a generated default for pages that have none (only course pages have one today).
+- [x] **Share image:** every page without its own picture now shares a generated one (`app/opengraph-image.tsx`: wordmark, the three levels, M-Pesa or card, the domain; built from `BRAND`). Before, only course pages had a picture, so other links shared as a bare title. Twitter cards are now the large kind everywhere.
 - [ ] **Engagement:** certificates, badges, reminder emails, calendar, notifications.
 
 ### Phase 3: instructor and admin
@@ -213,6 +213,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | 2026-12-23 | Same server, signed in as an enrolled student: the player shows the label, section summary, page, files and the YouTube embed, and none of the hidden section, hidden file, stealth activity, quizzes or forum; the student dashboard renders (no "Sessions" badge) | Pass |
 | 2026-12-23 | Headless Edge: home, About, Instructors and a course page render with no console errors; the outline opens and closes | Pass |
 | 2026-12-23 | `htmlToText()`: 12 cases (named and numeric entities, double escapes, tags, line breaks, invalid code points, empty input) | Pass |
+| 2026-12-23 | Production build and server: the 15 public and private-flow pages and the 404 each carry exactly one `og:image` and `twitter:image` with size and alt (the default; course pages their own picture), `/opengraph-image` returns a 1200×630 PNG, prerendered at build time | Pass |
 | 2026-12-23 | The live site in Google Search Console and a share preview on WhatsApp | **Not run**: needs the deployed domain and the owner's Search Console access |
 | 2026-12-22 | Against a fake Moodle: save a tier price as admin → the cached `/pricing` page goes HIT → MISS and shows the new price on the next request; the editor reads it at once | Pass |
 | 2026-12-22 | Production server, Moodle unreachable: `/courses`, `/pricing`, `/courses/[slug]` answer 500 with the error page (checked in headless Edge: message, "Try again", reference matching the server log); `/`, `/about`, `/events` 200 with the featured strip hidden | Pass |

@@ -79,6 +79,7 @@ docs/                  course setup guide; archive/ = old plans
 - **Search and sharing:**
   - The root layout sets the default title and description, and `metadataBase` from `canonicalOrigin()` (`lib/site-url.ts`: `AUTH_URL`'s origin, else the brand domain). Relative URLs in page metadata become absolute URLs on the live site.
   - Each public page sets its title, description, canonical link and share preview with `pageMetadata()` (`lib/seo.ts`). A client-component page can't export metadata, so a pass-through `layout.tsx` next to it does.
+  - **Share image:** a page without its own gets `DEFAULT_SHARE_IMAGE`, the picture `app/opengraph-image.tsx` generates at build time (`/opengraph-image`, from `BRAND`). `pageMetadata()` names it explicitly: Next applies the file only to the root segment, because a page's `openGraph` replaces what it would inherit.
   - Course pages take theirs from Moodle: the summary becomes the description, and the course image becomes the share image. They also carry schema.org `Course` data (`components/JsonLd.tsx`, `courseJsonLd()`); the home page carries `Organization`.
   - `app/sitemap.ts` lists the public pages and every visible course, and refreshes with the catalog. `app/robots.ts` blocks the API (except `/api/course-image`), the dashboards, the course player, live rooms and `/profile`. On a Vercel preview it blocks everything.
   - Pages in private flows (forgot and reset password, verify, payment callback) and the `/demo` preview are `noindex`.
