@@ -13,7 +13,7 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 - **Admin dashboard:** overview, users, courses, revenue and pricing pages run on live data.
 - **Instructor dashboard:** only the overview page is live.
 
-**Phase 0** (urgent security fixes) is **complete in code** on branch `fix/phase-0-security` (not yet merged; its last 3 commits are not pushed yet). **Phase 1** (foundation) is **in progress** on `feat/phase-1-foundation`, which is built on top of it. Tasks only the owner can do (pushing, dashboards, keys, accounts) are listed in `OWNER_ACTIONS.md` at the repo root. That file stays on the owner's machine: it is gitignored and the secret scanner blocks it, so it is never committed.
+**Phase 0** (urgent security fixes) is **complete in code** on branch `fix/phase-0-security` (pushed to GitHub, not yet merged). **Phase 1** (foundation) is **in progress** on `feat/phase-1-foundation` (also pushed), which is built on top of it. Tasks only the owner can do (pushing, dashboards, keys, accounts) are listed in `OWNER_ACTIONS.md` at the repo root. That file stays on the owner's machine: it is gitignored and the secret scanner blocks it, so it is never committed.
 
 ---
 
