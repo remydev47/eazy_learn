@@ -81,7 +81,7 @@ docs/                  course setup guide; archive/ = old plans
 - Moodle email matching is case-sensitive, so never lowercase emails before Moodle lookups.
 - Money is in KES. Paystack amounts are in the smallest unit (×100).
 - **Secrets:** the hooks in `.githooks/` block secrets on every commit and push (`npm install` enables them via `prepare`). Never bypass them with `--no-verify`. If you get a false positive, use an inline `secret-scan:allow` marker or `.secretscanignore`.
-- Branch off `main` for changes. Use conventional commit messages (`fix(scope): …`, `feat(scope): …`, `chore(…)`, `docs(…)`).
+- **Always commit:** once a change is finished and checked (typecheck, build and secret scan pass), commit it, code and docs together, without waiting to be asked. Work on a feature branch, never directly on `main`. Pushing, opening PRs and merging still need the owner's go-ahead. Use conventional commit messages (`fix(scope): …`, `feat(scope): …`, `chore(…)`, `docs(…)`).
 
 ## Commands (run in `frontend/` unless noted)
 
