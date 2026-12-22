@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email)
+> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -92,7 +92,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 - [x] Payment retries: the webhook answers 503 when fulfilment didn't finish (it used to answer 200, so Paystack never retried and the buyer stayed unenrolled). An unknown reference is permanent; a failed "already enrolled?" lookup retries instead of enrolling on a guess. The callback page shows "Confirming your payment" instead of "Payment not completed".
 - [x] Error pages: `app/error.tsx` (navbar, "Try again" via `retry()`, a reference that matches the server log) and `app/global-error.tsx`
 - [x] Rendering: `auth()` is out of the root layout, so caching works. `/`, `/courses`, `/courses/[slug]` and `/pricing` are ISR (30s), `/events` 5 minutes (was `force-dynamic`), the other public pages static. The session loads in the browser; the navbar shows a placeholder until it arrives and refetches it after login. `loading.tsx` for `/dashboard` and `/learn/[slug]`. Saving prices expires the `pricing` cache tag at once (before, the editor and checkout could read the old prices for 30s). **`use cache` deferred:** Cache Components replaces every `dynamic`/`revalidate` export (24 here) in one migration, and pays off with the plugin's cache-invalidation events, so it moves to the Moodle-dependent list below.
-- [ ] Brand config: one file for name, contact emails, currency, locale and colours
+- [x] Brand config: `lib/brand.ts` holds the name, wordmark, domain, support email, currency, locale, time zone and primary colour. Money, numbers and dates go through its `formatMoney`, `formatNumber` and `formatDate`, which always pass the brand locale and time zone. Prices read "Ksh 4,000" whatever the visitor's browser language (no hydration mismatch), and dates are Nairobi dates although Vercel runs in UTC (a 6 pm event used to show as 15:00). The colour reaches Tailwind as the `brand` token (`bg-brand`, `hover:bg-brand-dark`, `bg-brand-light`); the charts and emails use it directly. The static dashboard mock-ups now show KES instead of dollars. Sample content (`lib/events.ts`, `lib/demos.ts`, testimonials, instructor bios) keeps its own wording
 - [ ] Error monitoring (Sentry), off until a DSN is set
 - [x] Payment receipts by email: item, amount, date, reference and the courses unlocked, with a "Start learning" link. Sent once per payment after the response (`after()`), deduplicated across the callback and the webhook (`lib/once.ts`; shared across instances once Upstash is set). Best effort: a failed send is logged, not retried. The Gmail transport now times out (10s connect, 20s socket) instead of nodemailer's 2 and 10 minute defaults.
 
@@ -139,7 +139,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | Moodle image `bitnamilegacy/moodle:latest` | No security patches | Phase 1: Moodle 5.3 LTS |
 | Placeholder instructors and metadata (`lib/course-metadata.ts`, `lib/instructors.ts`); demo names and emails on static dashboard pages | Looks real but isn't | Phases 2–3 |
 | Instructor overview "Avg. Completion" shows "—" | No class-average completion yet | Phase 1 plugin aggregates |
-| `KES` / `en-KE` hard-coded in about 64 files | Changing currency or country is a code change | Phase 1 brand config |
+| The sample events in `lib/events.ts` are all in the past | `/events` shows "No upcoming events right now", but stays in the navbar | Owner: real event dates, or hide the page |
 | npm audit: 2 moderate (`@tailwindcss/typography` → `postcss-selector-parser`) | Build-time only | Wait for an upstream fix |
 | No end-to-end tests (CI covers lint, types, build, audit, secrets) | User flows are checked manually | Phase 1 Playwright (needs Moodle) |
 
@@ -167,6 +167,9 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | 2026-12-22 | Navbar in headless Edge (CDP): logged out shows Log In; logged in on a static page shows the account; leaving `/login` refreshes the session, while a control navigation elsewhere does not | Pass (4 cases) |
 | 2026-12-23 | Fulfilment suite re-run with receipts: 26 cases (receipt only on a fresh enrolment, link from AUTH_URL over the request origin, none on replay, refusal or failure, partial tier lists what was added) | Pass |
 | 2026-12-23 | Receipt email with a fake mail transport: 7 cases (content and Nairobi date, transport timeouts, no second send for a reference, one send when callback and webhook race, HTML escaping and a clean subject, partial-tier wording, SMTP failure logged not thrown) | Pass |
+| 2026-12-23 | `lib/brand.ts` helpers on a UTC clock: 8 checks (money "Ksh 4,000" with cents only when present; a 6 pm Nairobi event shows 18:00; 22:30 UTC on the 23rd is the 24th in Nairobi; calendar days counted in Nairobi just after local midnight and across a year end) | Pass |
+| 2026-12-23 | Production build against a fake Moodle, server in UTC, headless Edge with a German browser language: prices "Ksh 4,000 / 8,000 / 1,500", no hydration or console errors, buttons coloured from `--brand`, wordmark and page-title template | Pass (6 cases) |
+| 2026-12-23 | Fulfilment (26) and receipt (7) suites re-run after the brand change | Pass |
 | 2026-12-23 | Receipt sent from the real webhook and callback after a Paystack test payment | **Not run**: needs Paystack test keys (part of the Playwright item) |
 | 2026-12-22 | Against a fake Moodle: save a tier price as admin → the cached `/pricing` page goes HIT → MISS and shows the new price on the next request; the editor reads it at once | Pass |
 | 2026-12-22 | Production server, Moodle unreachable: `/courses`, `/pricing`, `/courses/[slug]` answer 500 with the error page (checked in headless Edge: message, "Try again", reference matching the server log); `/`, `/about`, `/events` 200 with the featured strip hidden | Pass |

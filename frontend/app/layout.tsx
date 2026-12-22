@@ -3,6 +3,7 @@ import { Inter, Geist } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import Providers from "@/components/Providers";
+import { BRAND } from "@/lib/brand";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -12,7 +13,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "KodeClass — Build Real Skills With Expert-Led Courses",
+  title: {
+    default: `${BRAND.name} — Build Real Skills With Expert-Led Courses`,
+    template: `%s | ${BRAND.name}`,
+  },
   description:
     "Industry-focused tech courses designed for career growth. Real-world projects, professional certifications, and a global community.",
 };
@@ -26,7 +30,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("h-full", "antialiased", inter.variable, "font-sans", geist.variable)}>
+    <html
+      lang={BRAND.locale}
+      className={cn("h-full", "antialiased", inter.variable, "font-sans", geist.variable)}
+      // The brand colour behind Tailwind's `brand` utilities (app/globals.css).
+      style={{ "--brand": BRAND.colors.primary } as React.CSSProperties}
+    >
       <body className="min-h-full flex flex-col bg-white text-slate-900">
         <Providers>{children}</Providers>
       </body>

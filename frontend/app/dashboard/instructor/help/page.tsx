@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -26,7 +27,7 @@ const faqs = [
   { q: "Can I offer a free preview of my course?",    a: "Yes. When editing a lesson, toggle 'Free Preview' to on. Students who have not purchased the course can watch that specific lesson for free." },
   { q: "How are course ratings calculated?",          a: "Students can rate your course 1–5 stars after completing at least 25% of the content. Your displayed rating is a rolling average of all submitted reviews." },
   { q: "What happens if a student requests a refund?", a: "Students have 14 days to request a refund. Refunds are processed by the platform. Your payout will be adjusted in the following month's statement." },
-  { q: "How do I respond to student questions?",      a: "Use the Messages page to communicate directly. You can also reply to forum posts inside the course through your Moodle course dashboard at lms.kodeclass.com." },
+  { q: "How do I respond to student questions?",      a: "Use the Messages page to communicate directly. You can also reply to forum posts in the course on Moodle." },
 ];
 
 export default function InstructorHelpPage() {
@@ -37,8 +38,8 @@ export default function InstructorHelpPage() {
       <aside className="w-52 shrink-0 bg-white border-r border-slate-100 flex flex-col">
         <div className="px-5 pt-5 pb-4 border-b border-slate-100">
           <Link href="/" className="flex items-center gap-0.5">
-            <span className="text-xl font-bold text-slate-900">Kode</span>
-            <span className="text-xl font-bold text-[#1A6EF5]">Class</span>
+            <span className="text-xl font-bold text-slate-900">{BRAND.wordmark[0]}</span>
+            <span className="text-xl font-bold text-brand">{BRAND.wordmark[1]}</span>
           </Link>
           <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mt-0.5">Academic Portal</p>
         </div>
@@ -48,7 +49,7 @@ export default function InstructorHelpPage() {
             return (
               <Link key={item.href} href={item.href}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  item.active ? "bg-[#1A6EF5] text-white" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  item.active ? "bg-brand text-white" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />{item.label}
@@ -100,7 +101,7 @@ export default function InstructorHelpPage() {
               <h3 className="font-bold text-lg mb-1">Need direct support?</h3>
               <p className="text-slate-400 text-sm mb-4">Our instructor success team responds within one business day.</p>
               <Link href="/contact"
-                className="inline-flex items-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition-colors">
+                className="inline-flex items-center gap-2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition-colors">
                 Contact Support
               </Link>
             </div>

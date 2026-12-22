@@ -37,7 +37,7 @@ export default async function CertificatesPage() {
                   <Award className="w-8 h-8 text-amber-500 mb-3" />
                   <h3 className="font-bold text-slate-900 mb-1">{c.fullname}</h3>
                   <p className="text-xs text-emerald-600 font-semibold mb-4">Completed</p>
-                  <a href={`${moodleUrl}/course/view.php?id=${c.id}`} className="text-sm font-semibold text-[#1A6EF5] hover:underline">
+                  <a href={`${moodleUrl}/course/view.php?id=${c.id}`} className="text-sm font-semibold text-brand hover:underline">
                     View certificate →
                   </a>
                 </div>

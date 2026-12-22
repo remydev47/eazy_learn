@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
@@ -11,7 +12,7 @@ function fmtAccess(ts?: number) {
   if (d < 3600) return "Just now";
   if (d < 86400) return `${Math.floor(d / 3600)}h ago`;
   if (d < 2592000) return `${Math.floor(d / 86400)}d ago`;
-  return new Date(ts * 1000).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(ts * 1000, { day: "numeric", month: "short", year: "numeric" });
 }
 
 export default async function AdminUsersPage() {

@@ -1,3 +1,4 @@
+import { BRAND, calendarDaysBetween, formatDate } from "@/lib/brand";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -58,19 +59,18 @@ function initialsOf(name: string): string {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-/** Human-friendly relative due label, e.g. "Due today, 5:00 PM" / "Due tomorrow" / "Mar 14". */
-function formatDue(tsSeconds: number): string {
-  const ms = tsSeconds * 1000;
-  const now = new Date();
-  const due = new Date(ms);
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const dayMs = 86_400_000;
-  const dayDiff = Math.floor((new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime() - startOfToday) / dayMs);
-  const time = due.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+/**
+ * Human-friendly relative due label, e.g. "Due today, 17:00" / "Due tomorrow" / "14 Mar".
+ * Days are counted in the brand's time zone, not the server's (UTC on Vercel).
+ */
+function formatDue(tsSeconds: number, nowMs: number): string {
+  const due = tsSeconds * 1000;
+  const dayDiff = calendarDaysBetween(nowMs, due);
+  const time = formatDate(due, { hour: "numeric", minute: "2-digit" });
   if (dayDiff === 0) return `Due today, ${time}`;
   if (dayDiff === 1) return `Due tomorrow, ${time}`;
-  if (dayDiff > 1 && dayDiff < 7) return `Due ${due.toLocaleDateString("en-US", { weekday: "long" })}`;
-  return `Due ${due.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+  if (dayDiff > 1 && dayDiff < 7) return `Due ${formatDate(due, { weekday: "long" })}`;
+  return `Due ${formatDate(due, { month: "short", day: "numeric" })}`;
 }
 
 function mapCourseForCard(
@@ -147,7 +147,7 @@ async function getDeadlines(courseIds: number[]): Promise<Deadline[]> {
       return true;
     })
     .slice(0, 4)
-    .map((d) => ({ title: d.title, due: formatDue(d.ts), urgent: d.ts <= soonCutoff }));
+    .map((d) => ({ title: d.title, due: formatDue(d.ts, nowSec * 1000), urgent: d.ts <= soonCutoff }));
 }
 
 /** A real catalog course the student is NOT yet enrolled in, for "Recommended for You". */
@@ -199,7 +199,7 @@ export default async function StudentDashboardPage() {
       <aside className="w-52 shrink-0 bg-white border-r border-slate-100 flex flex-col">
         <div className="px-5 pt-5 pb-4 border-b border-slate-100">
           <Link href="/">
-            <span className="text-xl font-bold text-[#1A6EF5]">KodeClass</span>
+            <span className="text-xl font-bold text-brand">{BRAND.name}</span>
           </Link>
           <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mt-0.5">
             Academic Portal
@@ -215,7 +215,7 @@ export default async function StudentDashboardPage() {
                 href={item.href}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   item.active
-                    ? "bg-[#1A6EF5] text-white"
+                    ? "bg-brand text-white"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
@@ -235,7 +235,7 @@ export default async function StudentDashboardPage() {
               <p className="text-xs text-slate-400 leading-snug">No upcoming deadlines.</p>
             ) : (
               deadlines.map((d, i) => (
-                <div key={`${d.title}-${i}`} className="border-l-2 border-[#1A6EF5] pl-3 py-1">
+                <div key={`${d.title}-${i}`} className="border-l-2 border-brand pl-3 py-1">
                   <p className="text-xs font-medium text-slate-800 leading-snug">{d.title}</p>
                   <p className={`text-xs mt-0.5 ${d.urgent ? "text-rose-500" : "text-slate-400"}`}>
                     {d.due}
@@ -307,14 +307,14 @@ export default async function StudentDashboardPage() {
               />
               <div className="absolute inset-0 bg-gradient-to-r from-slate-900/85 via-slate-900/60 to-transparent" />
               <div className="relative z-10 px-8 py-10 max-w-xl">
-                <span className="text-xs font-semibold tracking-widest text-[#1A6EF5] uppercase">
+                <span className="text-xs font-semibold tracking-widest text-brand uppercase">
                   Continue Learning
                 </span>
                 <h2 className="text-2xl font-bold text-white mt-2 mb-1">{inProgress.title}</h2>
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex-1 h-1.5 bg-white/25 rounded-full overflow-hidden max-w-xs">
                     <div
-                      className="h-full bg-[#1A6EF5] rounded-full"
+                      className="h-full bg-brand rounded-full"
                       style={{ width: `${inProgress.progress}%` }}
                     />
                   </div>
@@ -322,7 +322,7 @@ export default async function StudentDashboardPage() {
                 </div>
                 <Link
                   href={`/learn/${inProgress.slug}`}
-                  className="inline-flex items-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
                 >
                   <PlayCircle className="w-4 h-4" />
                   {inProgress.progress === 0 ? "Start course" : "Resume"}
@@ -337,7 +337,7 @@ export default async function StudentDashboardPage() {
               <h2 className="text-xl font-bold text-slate-900">My Enrolled Courses</h2>
               <Link
                 href="/dashboard/student/courses"
-                className="text-sm text-[#1A6EF5] font-medium hover:underline"
+                className="text-sm text-brand font-medium hover:underline"
               >
                 View All →
               </Link>
@@ -349,7 +349,7 @@ export default async function StudentDashboardPage() {
                 <p className="text-slate-600 font-medium">You&apos;re not enrolled in any courses yet.</p>
                 <Link
                   href="/courses"
-                  className="inline-block mt-4 bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold text-sm px-4 py-2 rounded-lg"
+                  className="inline-block mt-4 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-4 py-2 rounded-lg"
                 >
                   Browse courses
                 </Link>
@@ -373,13 +373,13 @@ export default async function StudentDashboardPage() {
                       <h3 className="font-bold text-slate-900 mb-1 leading-snug">{course.title}</h3>
                       <p className="text-sm text-slate-500 mb-4 line-clamp-2">{course.description}</p>
                       <div className="flex items-center justify-end">
-                        <span className="text-sm font-semibold text-[#1A6EF5]">
+                        <span className="text-sm font-semibold text-brand">
                           {course.progress}% Complete
                         </span>
                       </div>
                       <Progress
                         value={course.progress}
-                        className="mt-3 h-1.5 [&>div]:bg-[#1A6EF5]"
+                        className="mt-3 h-1.5 [&>div]:bg-brand"
                       />
                       <div className="mt-4 flex gap-2">
                         <Link
@@ -390,7 +390,7 @@ export default async function StudentDashboardPage() {
                         </Link>
                         <Link
                           href={`/live/${course.slug}`}
-                          className="flex-1 text-center text-xs font-semibold border border-[#1A6EF5] text-[#1A6EF5] py-2 rounded-lg hover:bg-blue-50 transition-colors"
+                          className="flex-1 text-center text-xs font-semibold border border-brand text-brand py-2 rounded-lg hover:bg-blue-50 transition-colors"
                         >
                           Join Live Class
                         </Link>
@@ -437,7 +437,7 @@ export default async function StudentDashboardPage() {
         <footer className="bg-slate-900 text-slate-400 mt-auto">
           <div className="max-w-5xl mx-auto px-6 py-8 flex flex-col sm:flex-row justify-between gap-4 text-xs">
             <div>
-              <p className="text-white font-bold mb-1">KodeClass</p>
+              <p className="text-white font-bold mb-1">{BRAND.name}</p>
               <p>Empowering the next generation of global learners.</p>
             </div>
             <div className="flex gap-6 items-center">
@@ -448,7 +448,7 @@ export default async function StudentDashboardPage() {
             </div>
           </div>
           <div className="border-t border-slate-800">
-            <p className="text-center text-xs text-slate-600 py-4">© 2026 KodeClass. All rights reserved.</p>
+            <p className="text-center text-xs text-slate-600 py-4">© 2026 {BRAND.name}. All rights reserved.</p>
           </div>
         </footer>
       </main>

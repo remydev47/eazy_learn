@@ -1,5 +1,6 @@
 import 'server-only'
 import nodemailer from 'nodemailer'
+import { BRAND, formatDate, formatMoney } from './brand'
 
 const GMAIL_USER = process.env.GMAIL_USER
 const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD
@@ -19,7 +20,8 @@ function transporter() {
   })
 }
 
-const FROM = `KodeClass <${GMAIL_USER}>`
+const FROM = `${BRAND.name} <${GMAIL_USER}>`
+const C = BRAND.colors.primary // inline styles: email clients ignore stylesheets
 
 /** Escape text for an HTML body or attribute. Every user-supplied value goes through this. */
 function esc(value: string): string {
@@ -41,10 +43,10 @@ export async function sendVerificationEmail(to: string, rawFirstName: string, ra
   const verifyUrl = esc(rawVerifyUrl)
   const html = `
     <div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0f172a">
-      <h2 style="color:#1A6EF5">Welcome to KodeClass, ${firstName}!</h2>
+      <h2 style="color:${C}">Welcome to ${BRAND.name}, ${firstName}!</h2>
       <p>Confirm your email to activate your account and start learning.</p>
       <p style="margin:28px 0">
-        <a href="${verifyUrl}" style="background:#1A6EF5;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;display:inline-block">
+        <a href="${verifyUrl}" style="background:${C};color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;display:inline-block">
           Verify my email
         </a>
       </p>
@@ -54,8 +56,8 @@ export async function sendVerificationEmail(to: string, rawFirstName: string, ra
   await transporter().sendMail({
     from: FROM,
     to,
-    subject: 'Verify your KodeClass email',
-    text: `Welcome to KodeClass, ${oneLine(rawFirstName)}! Verify your email: ${rawVerifyUrl}`,
+    subject: `Verify your ${BRAND.name} email`,
+    text: `Welcome to ${BRAND.name}, ${oneLine(rawFirstName)}! Verify your email: ${rawVerifyUrl}`,
     html,
   })
 }
@@ -65,10 +67,10 @@ export async function sendPasswordResetEmail(to: string, rawFirstName: string, r
   const resetUrl = esc(rawResetUrl)
   const html = `
     <div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0f172a">
-      <h2 style="color:#1A6EF5">Reset your KodeClass password</h2>
+      <h2 style="color:${C}">Reset your ${BRAND.name} password</h2>
       <p>Hi ${firstName}, we received a request to reset your password. Click below to choose a new one.</p>
       <p style="margin:28px 0">
-        <a href="${resetUrl}" style="background:#1A6EF5;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;display:inline-block">
+        <a href="${resetUrl}" style="background:${C};color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;display:inline-block">
           Reset my password
         </a>
       </p>
@@ -78,13 +80,13 @@ export async function sendPasswordResetEmail(to: string, rawFirstName: string, r
   await transporter().sendMail({
     from: FROM,
     to,
-    subject: 'Reset your KodeClass password',
-    text: `Reset your KodeClass password: ${rawResetUrl} (expires in 1 hour). If you didn't request this, ignore this email.`,
+    subject: `Reset your ${BRAND.name} password`,
+    text: `Reset your ${BRAND.name} password: ${rawResetUrl} (expires in 1 hour). If you didn't request this, ignore this email.`,
     html,
   })
 }
 
-/** Deliver a contact-form submission to the KodeClass inbox. */
+/** Deliver a contact-form submission to the site inbox. */
 export async function sendContactEmail(params: {
   name: string
   email: string
@@ -96,7 +98,7 @@ export async function sendContactEmail(params: {
     from: FROM,
     to,
     replyTo: params.email, // validated as a plain address by /api/contact
-    subject: `[KodeClass Contact] ${oneLine(params.topic || 'Enquiry', 60)} — ${oneLine(params.name, 60)}`,
+    subject: `[${BRAND.name} Contact] ${oneLine(params.topic || 'Enquiry', 60)} — ${oneLine(params.name, 60)}`,
     text: `From: ${params.name} <${params.email}>\nTopic: ${params.topic || '-'}\n\n${params.message}`,
     html:
       `<p><strong>Name:</strong> ${esc(params.name)}</p>` +
@@ -123,11 +125,9 @@ export interface PaymentReceipt {
 
 /** Receipt and enrolment confirmation after a successful payment. */
 export async function sendPaymentReceipt(r: PaymentReceipt) {
-  const amount = `KES ${r.amountKes.toLocaleString('en-KE')}`
+  const amount = formatMoney(r.amountKes)
   const paid = new Date(r.paidAt)
-  const date = Number.isNaN(paid.getTime())
-    ? ''
-    : paid.toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Nairobi' })
+  const date = Number.isNaN(paid.getTime()) ? '' : formatDate(paid, { dateStyle: 'medium', timeStyle: 'short' })
   const pendingLine = r.pending
     ? `${r.pending} more course${r.pending === 1 ? ' is' : 's are'} being added and will appear on your dashboard shortly.`
     : ''
@@ -135,8 +135,8 @@ export async function sendPaymentReceipt(r: PaymentReceipt) {
     `<tr><td style="padding:6px 0;color:#64748b">${label}</td><td style="padding:6px 0;text-align:right;font-weight:600">${value}</td></tr>`
   const html = `
     <div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0f172a">
-      <h2 style="color:#1A6EF5">Payment received. You're enrolled!</h2>
-      <p>Thanks for learning with KodeClass. Keep this email as your receipt.</p>
+      <h2 style="color:${C}">Payment received. You're enrolled!</h2>
+      <p>Thanks for learning with ${esc(BRAND.name)}. Keep this email as your receipt.</p>
       <table style="width:100%;border-collapse:collapse;margin:20px 0;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0">
         ${row('Item', esc(r.item))}
         ${row('Amount paid', esc(amount))}
@@ -148,7 +148,7 @@ export async function sendPaymentReceipt(r: PaymentReceipt) {
       ${pendingLine ? `<p style="color:#64748b">${esc(pendingLine)}</p>` : ''}
       ${r.dashboardUrl ? `
       <p style="margin:28px 0">
-        <a href="${esc(r.dashboardUrl)}" style="background:#1A6EF5;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;display:inline-block">
+        <a href="${esc(r.dashboardUrl)}" style="background:${C};color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;display:inline-block">
           Start learning
         </a>
       </p>` : ''}
@@ -171,7 +171,7 @@ export async function sendPaymentReceipt(r: PaymentReceipt) {
     to: r.to,
     // "Reply to this email" should reach a person, not the sending account.
     replyTo: process.env.CONTACT_EMAIL || undefined,
-    subject: `Your KodeClass receipt: ${oneLine(r.item, 80)}`,
+    subject: `Your ${BRAND.name} receipt: ${oneLine(r.item, 80)}`,
     text,
     html,
   })

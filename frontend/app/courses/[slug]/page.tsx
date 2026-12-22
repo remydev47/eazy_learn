@@ -1,3 +1,4 @@
+import { BRAND, formatMoney } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -72,7 +73,7 @@ export default async function CourseDetailPage({ params }: Props) {
               {/* Left */}
               <div>
                 {/* Badge */}
-                <div className="inline-flex items-center gap-2 bg-[#1A6EF5]/20 text-[#1A6EF5] text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
+                <div className="inline-flex items-center gap-2 bg-brand/20 text-brand text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
                   <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
                   </svg>
@@ -135,7 +136,7 @@ export default async function CourseDetailPage({ params }: Props) {
               {/* Course Overview */}
               <section>
                 <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-3">
-                  <span className="w-1 h-6 bg-[#1A6EF5] rounded-full inline-block"></span>
+                  <span className="w-1 h-6 bg-brand rounded-full inline-block"></span>
                   Course Overview
                 </h2>
                 <p className="text-sm text-slate-600 leading-relaxed">{course.overview}</p>
@@ -147,7 +148,7 @@ export default async function CourseDetailPage({ params }: Props) {
                 <div className="grid sm:grid-cols-2 gap-3">
                   {course.whatYouLearn.map((item) => (
                     <div key={item} className="flex items-start gap-2.5">
-                      <svg className="w-4 h-4 text-[#1A6EF5] mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-4 h-4 text-brand mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                       </svg>
                       <span className="text-xs text-slate-700 leading-relaxed">{item}</span>
@@ -159,7 +160,7 @@ export default async function CourseDetailPage({ params }: Props) {
               {/* Course Curriculum */}
               <section>
                 <h2 className="text-xl font-bold text-slate-900 mb-5 flex items-center gap-3">
-                  <span className="w-1 h-6 bg-[#1A6EF5] rounded-full inline-block"></span>
+                  <span className="w-1 h-6 bg-brand rounded-full inline-block"></span>
                   Course Curriculum
                 </h2>
                 <CurriculumAccordion curriculum={course.curriculum} />
@@ -187,28 +188,28 @@ export default async function CourseDetailPage({ params }: Props) {
                     <>
                       <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">This course</p>
                       <div className="flex items-baseline gap-2 mb-1">
-                        <span className="text-3xl font-bold text-slate-900">Ksh {singlePrice.toLocaleString()}</span>
+                        <span className="text-3xl font-bold text-slate-900">{formatMoney(singlePrice)}</span>
                       </div>
                       <p className="text-xs text-slate-500 mb-4">One-time payment for this single course.</p>
                       <CourseCheckoutButton
                         slug={course.slug}
                         label="Buy this course"
-                        className="block w-full bg-[#1A6EF5] text-white text-sm font-bold text-center py-3.5 rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-60"
+                        className="block w-full bg-brand text-white text-sm font-bold text-center py-3.5 rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-60"
                       />
 
                       <div className="mt-4 pt-4 border-t border-slate-100">
                         <p className="text-xs text-slate-500 mb-2">
-                          Or get <strong>all {tier.name} courses</strong> for <strong>Ksh {tierAmount.toLocaleString()}</strong>:
+                          Or get <strong>all {tier.name} courses</strong> for <strong>{formatMoney(tierAmount)}</strong>:
                         </p>
                         <TierCheckoutButton
                           tier={tier.id}
                           label={`Get all ${tier.name} courses`}
-                          className="block w-full border border-[#1A6EF5] text-[#1A6EF5] text-sm font-bold text-center py-2.5 rounded-lg hover:bg-blue-50 transition-colors disabled:opacity-60"
+                          className="block w-full border border-brand text-brand text-sm font-bold text-center py-2.5 rounded-lg hover:bg-blue-50 transition-colors disabled:opacity-60"
                         />
                       </div>
                     </>
                   ) : (
-                    <a href="/pricing" className="block w-full bg-[#1A6EF5] text-white text-sm font-bold text-center py-3.5 rounded-lg hover:bg-blue-600 transition-colors">
+                    <a href="/pricing" className="block w-full bg-brand text-white text-sm font-bold text-center py-3.5 rounded-lg hover:bg-brand-dark transition-colors">
                       View Pricing
                     </a>
                   )}
@@ -237,8 +238,8 @@ export default async function CourseDetailPage({ params }: Props) {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-slate-800">Corporate Training?</p>
-                    <Link href="/enterprise" className="text-xs text-[#1A6EF5] font-medium hover:underline">
-                      Get KodeClass for your team
+                    <Link href="/enterprise" className="text-xs text-brand font-medium hover:underline">
+                      Get {BRAND.name} for your team
                     </Link>
                   </div>
                 </div>
@@ -271,8 +272,8 @@ export default async function CourseDetailPage({ params }: Props) {
                   <CourseCard key={c.id} course={c} moodleUrl={moodleUrl} />
                 ))}
 
-                {/* KodeClass Pro promo card */}
-                <div className="bg-[#1A6EF5] rounded-xl p-7 flex flex-col justify-between text-white">
+                {/* Pro promo card */}
+                <div className="bg-brand rounded-xl p-7 flex flex-col justify-between text-white">
                   <div>
                     <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center mb-5">
                       <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -281,7 +282,7 @@ export default async function CourseDetailPage({ params }: Props) {
                     </div>
                     <h3 className="text-xl font-bold mb-2">Unlimited Access</h3>
                     <p className="text-white/80 text-sm leading-relaxed">
-                      Unlock all 100+ courses and certifications with a yearly KodeClass Pro subscription.
+                      Unlock all 100+ courses and certifications with a yearly {BRAND.name} Pro subscription.
                     </p>
                   </div>
                   <Link

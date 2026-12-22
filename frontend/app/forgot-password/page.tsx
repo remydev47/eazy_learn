@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import Turnstile, { TURNSTILE_ENABLED, type TurnstileHandle } from "@/components/Turnstile";
@@ -46,7 +47,7 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <span className="text-2xl font-bold text-[#1A6EF5]">KodeClass</span>
+            <span className="text-2xl font-bold text-brand">{BRAND.name}</span>
           </Link>
           <h1 className="text-2xl font-bold text-slate-900 mt-6">Forgot your password?</h1>
           <p className="text-sm text-slate-500 mt-1">Enter your email and we&apos;ll send you a reset link.</p>
@@ -64,7 +65,7 @@ export default function ForgotPasswordPage() {
               <p className="text-sm text-slate-500">
                 If an account exists for <strong>{email}</strong>, a password-reset link is on its way. It expires in 1 hour.
               </p>
-              <Link href="/login" className="inline-block mt-6 text-sm font-semibold text-[#1A6EF5] hover:underline">
+              <Link href="/login" className="inline-block mt-6 text-sm font-semibold text-brand hover:underline">
                 ← Back to sign in
               </Link>
             </div>
@@ -82,7 +83,7 @@ export default function ForgotPasswordPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
-                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/30 focus:border-[#1A6EF5]"
+                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   placeholder="you@example.com"
                 />
               </div>
@@ -90,13 +91,13 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={loading || waitingForCaptcha}
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 disabled:opacity-60 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark disabled:opacity-60 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
               >
                 {loading ? "Sending…" : waitingForCaptcha ? "Checking you're human…" : "Send reset link"}
               </button>
               <p className="text-center text-xs text-slate-500">
                 Remembered it?{" "}
-                <Link href="/login" className="font-semibold text-[#1A6EF5] hover:underline">Sign in</Link>
+                <Link href="/login" className="font-semibold text-brand hover:underline">Sign in</Link>
               </p>
             </form>
           )}

@@ -1,3 +1,4 @@
+import { formatMoney, formatNumber, formatDate } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getRevenueTotals, listTransactions } from "@/lib/paystack";
@@ -23,11 +24,11 @@ export default async function AdminRevenuePage() {
 
           <div className="grid grid-cols-2 gap-4 mb-10 max-w-md">
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-              <p className="text-2xl font-bold text-slate-900">Ksh {totals.totalKes.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-slate-900">{formatMoney(totals.totalKes)}</p>
               <p className="text-xs text-slate-500 uppercase tracking-wide mt-0.5">Total revenue</p>
             </div>
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-              <p className="text-2xl font-bold text-slate-900">{totals.count.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-slate-900">{formatNumber(totals.count)}</p>
               <p className="text-xs text-slate-500 uppercase tracking-wide mt-0.5">Transactions</p>
             </div>
           </div>
@@ -52,7 +53,7 @@ export default async function AdminRevenuePage() {
                     {txns.map((t) => (
                       <tr key={t.reference} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50">
                         <td className="px-5 py-3 text-slate-700">{t.email || "—"}</td>
-                        <td className="px-5 py-3 font-medium text-slate-900">Ksh {t.amountKes.toLocaleString()}</td>
+                        <td className="px-5 py-3 font-medium text-slate-900">{formatMoney(t.amountKes)}</td>
                         <td className="px-5 py-3 text-slate-500 capitalize">{t.channel || "—"}</td>
                         <td className="px-5 py-3">
                           <span className={`text-xs font-semibold px-2 py-0.5 rounded ${t.status === "success" ? "text-emerald-600 bg-emerald-50" : "text-slate-500 bg-slate-100"}`}>
@@ -60,7 +61,7 @@ export default async function AdminRevenuePage() {
                           </span>
                         </td>
                         <td className="px-5 py-3 text-slate-400">
-                          {t.paidAt ? new Date(t.paidAt).toLocaleDateString("en-KE", { day: "numeric", month: "short" }) : "—"}
+                          {t.paidAt ? formatDate(t.paidAt, { day: "numeric", month: "short" }) : "—"}
                         </td>
                       </tr>
                     ))}

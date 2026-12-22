@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -73,7 +74,7 @@ export default async function LoginPage({ searchParams }: LoginSearchParams) {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <span className="text-2xl font-bold text-[#1A6EF5]">KodeClass</span>
+            <span className="text-2xl font-bold text-brand">{BRAND.name}</span>
           </Link>
           <h1 className="text-2xl font-bold text-slate-900 mt-6">Sign in to your account</h1>
           <p className="text-sm text-slate-500 mt-1">Welcome back. Enter your credentials below.</p>
@@ -110,7 +111,7 @@ export default async function LoginPage({ searchParams }: LoginSearchParams) {
                 type="text"
                 required
                 autoComplete="username"
-                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/30 focus:border-[#1A6EF5]"
+                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                 placeholder="student"
               />
             </div>
@@ -119,7 +120,7 @@ export default async function LoginPage({ searchParams }: LoginSearchParams) {
                 <label htmlFor="password" className="block text-sm font-medium text-slate-700">
                   Password
                 </label>
-                <Link href="/forgot-password" className="text-xs font-medium text-[#1A6EF5] hover:underline">
+                <Link href="/forgot-password" className="text-xs font-medium text-brand hover:underline">
                   Forgot password?
                 </Link>
               </div>
@@ -129,13 +130,13 @@ export default async function LoginPage({ searchParams }: LoginSearchParams) {
                 type="password"
                 required
                 autoComplete="current-password"
-                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/30 focus:border-[#1A6EF5]"
+                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                 placeholder="••••••••"
               />
             </div>
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
             >
               Sign in
             </button>
@@ -143,7 +144,7 @@ export default async function LoginPage({ searchParams }: LoginSearchParams) {
 
           <p className="mt-6 text-center text-xs text-slate-500">
             Don&apos;t have an account?{" "}
-            <Link href="/signup" className="font-semibold text-[#1A6EF5] hover:underline">
+            <Link href="/signup" className="font-semibold text-brand hover:underline">
               Sign up
             </Link>
           </p>

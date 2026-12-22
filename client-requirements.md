@@ -115,7 +115,7 @@ Checkout is built on **Paystack**: M-Pesa and cards, in **KES**. The client open
 | Item | Value |
 |---|---|
 | Paystack business account | **[REQUIRED]** Needs the business registration certificate, tax PIN (KRA PIN in Kenya) and a business bank account for settlement |
-| Country and currency | **[REQUIRED]** The code assumes KES. Paystack serves Kenya, Nigeria, Ghana, South Africa and Côte d'Ivoire. Another currency or provider is a code change |
+| Country and currency | **[REQUIRED]** The build uses KES and the `en-KE` locale, set in one file (`frontend/lib/brand.ts`). Paystack serves Kenya, Nigeria, Ghana, South Africa and Côte d'Ivoire; another Paystack currency means changing that file and re-entering the prices. Another payment provider is a code change |
 | Test secret key | **[REQUIRED]** Available as soon as the account exists. Invite the developer to the dashboard rather than sending the key |
 | Live secret key | **[REQUIRED at launch]** After Paystack verifies the business |
 | Webhook URL | The developer sets `https://<domain>/api/webhooks/paystack` in both test and live mode |
@@ -165,7 +165,7 @@ TXT / CNAME         → SPF, DKIM, DMARC for the email sender
 |---|---|---|
 | Logo (SVG) | **[REQUIRED]** — site header and Moodle | |
 | Logo (PNG, transparent bg) | **[REQUIRED]** for email templates | Min 400px wide |
-| Primary brand colour | **[REQUIRED]** hex code | Current build uses `#1A6EF5` |
+| Primary brand colour | **[REQUIRED]** hex code | Current build uses `#1A6EF5`. Set in `frontend/lib/brand.ts` with the name, support email, domain and time zone; hover and tint shades are derived from it |
 | Secondary colour (if any) | **[OPTIONAL]** | |
 | Favicon `.ico` / `.png` | **[REQUIRED]** 32×32 and 180×180 | |
 | Social share image | **[OPTIONAL]** 1200×630 px OG image | |

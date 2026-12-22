@@ -1,3 +1,4 @@
+import { formatMoney } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
@@ -22,7 +23,7 @@ export default async function AdminCoursesPage() {
           enrolled = roster.filter((u) => u.roles?.some((r) => r.shortname.toLowerCase() === "student")).length;
         } catch { /* keep 0 */ }
       }
-      const price = isFree(pricing, c.slug) ? "Free" : `Ksh ${coursePrice(pricing, c.level).toLocaleString()}`;
+      const price = isFree(pricing, c.slug) ? "Free" : formatMoney(coursePrice(pricing, c.level));
       return { c, enrolled, price };
     }),
   );

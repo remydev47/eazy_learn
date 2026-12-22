@@ -1,10 +1,11 @@
+import { formatMoney } from "@/lib/brand";
 import Image from "next/image";
 import type { CourseData } from "@/lib/courses";
 
 const levelColors: Record<string, string> = {
   Beginner: "bg-emerald-500",
   Intermediate: "bg-blue-500",
-  Advanced: "bg-[#1A6EF5]",
+  Advanced: "bg-brand",
 };
 
 interface Props {
@@ -38,7 +39,7 @@ export default function CourseCard({ course, variant = "grid" }: Props) {
       </div>
 
       <div className="p-5 flex flex-col flex-1">
-        <span className="text-[11px] font-semibold text-[#1A6EF5] uppercase tracking-wide mb-2">{course.category}</span>
+        <span className="text-[11px] font-semibold text-brand uppercase tracking-wide mb-2">{course.category}</span>
         <h3 className="font-bold text-slate-900 text-sm leading-snug mb-4 line-clamp-2">{course.title}</h3>
 
         {/* Price + CTA */}
@@ -46,11 +47,11 @@ export default function CourseCard({ course, variant = "grid" }: Props) {
           <span className="text-sm font-bold text-slate-900">
             {course.isFree
               ? <span className="text-emerald-600">Free</span>
-              : `Ksh ${(course.priceKes ?? course.price).toLocaleString()}`}
+              : formatMoney(course.priceKes ?? course.price)}
           </span>
           <a
             href={courseUrl}
-            className="text-xs font-semibold bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-[#1A6EF5] transition-colors"
+            className="text-xs font-semibold bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-brand transition-colors"
           >
             Learn More
           </a>

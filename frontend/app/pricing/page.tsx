@@ -1,3 +1,4 @@
+import { BRAND, formatMoney } from "@/lib/brand";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import TierCheckoutButton from "@/components/TierCheckoutButton";
@@ -36,12 +37,12 @@ export default async function PricingPage() {
         <section className="relative overflow-hidden py-20 text-center">
           <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-blue-50 to-transparent rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
           <div className="relative max-w-3xl mx-auto px-4 sm:px-6">
-            <p className="text-xs font-semibold tracking-widest text-[#1A6EF5] uppercase mb-4">
+            <p className="text-xs font-semibold tracking-widest text-brand uppercase mb-4">
               Invest in Your Future
             </p>
             <h1 className="text-4xl lg:text-5xl font-bold text-slate-900 mb-4">Simple Tier Pricing</h1>
             <p className="text-slate-500 max-w-md mx-auto leading-relaxed">
-              One payment unlocks an entire level. Pay with M-Pesa or card in KES.
+              One payment unlocks an entire level. Pay with M-Pesa or card in {BRAND.currency}.
             </p>
           </div>
         </section>
@@ -54,14 +55,14 @@ export default async function PricingPage() {
                 <div key={tier.id} className="relative flex flex-col">
                   {tier.highlight && (
                     <div className="flex justify-center -mb-px z-10 relative">
-                      <span className="bg-[#1A6EF5] text-white text-xs font-bold px-5 py-1.5 rounded-full">
+                      <span className="bg-brand text-white text-xs font-bold px-5 py-1.5 rounded-full">
                         MOST POPULAR
                       </span>
                     </div>
                   )}
                   <div
                     className={`flex flex-col flex-1 bg-white rounded-2xl p-7 border-2 transition-shadow ${
-                      tier.highlight ? "border-[#1A6EF5] shadow-xl shadow-blue-100" : "border-slate-200 hover:shadow-md"
+                      tier.highlight ? "border-brand shadow-xl shadow-blue-100" : "border-slate-200 hover:shadow-md"
                     }`}
                   >
                     <h2 className="text-xl font-bold text-slate-900 mb-1">{tier.name}</h2>
@@ -70,7 +71,7 @@ export default async function PricingPage() {
                     <div className="mb-6">
                       <div className="flex items-baseline gap-1">
                         <span className="text-4xl font-bold text-slate-900">
-                          Ksh {tierPrice(pricing, tier.level).toLocaleString()}
+                          {formatMoney(tierPrice(pricing, tier.level))}
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1">
@@ -83,7 +84,7 @@ export default async function PricingPage() {
                       label={`Get ${tier.name} Access`}
                       className={`block w-full text-sm font-semibold text-center py-3 rounded-xl mb-7 transition-colors disabled:opacity-60 ${
                         tier.highlight
-                          ? "bg-[#1A6EF5] text-white hover:bg-blue-600"
+                          ? "bg-brand text-white hover:bg-brand-dark"
                           : "bg-slate-900 text-white hover:bg-slate-700"
                       }`}
                     />
@@ -91,7 +92,7 @@ export default async function PricingPage() {
                     <ul className="space-y-3">
                       {courses.map((c) => (
                         <li key={c.id} className="flex items-start gap-2.5 text-sm text-slate-700">
-                          <svg className="w-4 h-4 text-[#1A6EF5] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-4 h-4 text-brand shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                           </svg>
                           {c.title}

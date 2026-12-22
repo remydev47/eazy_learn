@@ -33,7 +33,7 @@ export default async function VerifyPage({
             <p className="text-slate-500 mb-6">Your account is active. You can now sign in and start learning.</p>
             <Link
               href="/login"
-              className="inline-block w-full bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition-colors"
+              className="inline-block w-full bg-brand hover:bg-brand-dark text-white font-semibold py-3 rounded-lg transition-colors"
             >
               Sign in
             </Link>

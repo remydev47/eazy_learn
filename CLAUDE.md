@@ -44,7 +44,7 @@ A learning platform with a custom **Next.js frontend** (marketing site, catalog,
 | Hosting | Vercel (root directory `frontend`, Node 26 via `engines`); Moodle on a Docker VPS |
 | CI | GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)): lint (0 warnings), typecheck, build, audit, secret scans |
 
-Brand: **KodeClass** (`kodeclass.com`, Moodle at `lms.kodeclass.com`). Older docs and infra examples say "Ezay Tech" or `ezaytech.co.ke`. The `ezay-moodle-*` container names are real; don't rename them.
+Brand: **KodeClass** (`kodeclass.com`, Moodle at `lms.kodeclass.com`), set in `frontend/lib/brand.ts`. Older docs and infra examples say "Ezay Tech" or `ezaytech.co.ke`. The `ezay-moodle-*` container names are real; don't rename them.
 
 **Next.js:** this version has breaking changes compared with most training data. Read the relevant guide in `frontend/node_modules/next/dist/docs/` before writing Next code (see [frontend/AGENTS.md](frontend/AGENTS.md)).
 
@@ -55,7 +55,7 @@ frontend/              Next.js app (everything user-facing)
   app/                 routes: public pages, /courses, /learn/[slug], /live/[slug], /dashboard/{student,instructor,admin}, /api/*
   components/          UI (components/ui = shadcn, components/dashboard = charts/sidebars)
   lib/moodle/          server-only Moodle client, auth, catalog mapper, file-URL helper, HTML sanitizer
-  lib/                 payments, paystack, pricing, tiers, email, rate-limit, turnstile, safe-redirect, roles, verify-token, live
+  lib/                 brand, payments, paystack, pricing, tiers, email, rate-limit, turnstile, safe-redirect, roles, verify-token, live
   proxy.ts             route protection + role locks (edge-safe; uses lib/auth.config.ts)
 infra/moodle/          docker-compose (dev + prod), Caddyfile, setup/seed/rotate scripts
 scripts/               secret-scan.sh (+ self-test)
@@ -91,7 +91,8 @@ docs/                  course setup guide; archive/ = old plans
 - Never fall back to default prices, an empty catalog or "not found" at runtime when Moodle fails: throw, and let the caller answer 503 or show the error page. Build-only fallbacks check `isBuildPhase()` (`lib/build-phase.ts`).
 - Read the clock in Server Components with `nowMs()` / `nowSec()` from `lib/request-time.ts` (`server-only`), never `Date.now()` in render. A page that does this needs `dynamic = "force-dynamic"` or a `revalidate` window, or "now" freezes at build time.
 - Keep `npx eslint .` at 0 errors and 0 warnings.
-- Money is in KES. Paystack amounts are in the smallest unit (×100).
+- **Brand:** the name, support email, domain, currency, locale, time zone and colour live in `lib/brand.ts` (`BRAND`). Format money, numbers and dates with its `formatMoney`, `formatNumber` and `formatDate`, never a bare `toLocaleString()`: that uses the server's or the visitor's settings, so server and browser disagree (hydration errors) and dates come out in UTC on Vercel. Count "today" and "tomorrow" with `calendarDaysBetween()`. Colour with the `brand` Tailwind token (`bg-brand`, `text-brand`, `hover:bg-brand-dark`, `bg-brand-light`), never a hex; charts and email HTML read `BRAND.colors.primary`.
+- Money is in `BRAND.currency` (KES). Paystack amounts are in the smallest unit (×100).
 - **Secrets:** the hooks in `.githooks/` block secrets on every commit and push (`npm install` enables them via `prepare`). Never bypass them with `--no-verify`. If you get a false positive, use an inline `secret-scan:allow` marker or `.secretscanignore`.
 - **Always commit:** once a change is finished and checked (typecheck, build and secret scan pass), commit it, code and docs together, without waiting to be asked. Work on a feature branch, never directly on `main`. Pushing, opening PRs and merging still need the owner's go-ahead. Use conventional commit messages (`fix(scope): …`, `feat(scope): …`, `chore(…)`, `docs(…)`).
 

@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import Link from "next/link";
 import { LayoutDashboard, BookOpen, ClipboardList, Calendar, Award } from "lucide-react";
 import { signOut } from "@/lib/auth";
@@ -15,8 +16,8 @@ export default function StudentSidebar({ active }: { active: string }) {
     <aside className="w-52 shrink-0 bg-white border-r border-slate-100 flex flex-col">
       <div className="px-5 pt-5 pb-4 border-b border-slate-100">
         <Link href="/" className="flex items-center gap-0.5">
-          <span className="text-xl font-bold text-slate-900">Kode</span>
-          <span className="text-xl font-bold text-[#1A6EF5]">Class</span>
+          <span className="text-xl font-bold text-slate-900">{BRAND.wordmark[0]}</span>
+          <span className="text-xl font-bold text-brand">{BRAND.wordmark[1]}</span>
         </Link>
         <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mt-0.5">Academic Portal</p>
       </div>
@@ -25,7 +26,7 @@ export default function StudentSidebar({ active }: { active: string }) {
           const Icon = item.icon;
           return (
             <Link key={item.href} href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${item.key === active ? "bg-[#1A6EF5] text-white" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}>
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${item.key === active ? "bg-brand text-white" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}>
               <Icon className="w-4 h-4 shrink-0" />{item.label}
             </Link>
           );

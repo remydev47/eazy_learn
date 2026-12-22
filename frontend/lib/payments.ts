@@ -5,6 +5,7 @@ import { getCatalog, mapMoodleCourse } from './moodle/catalog'
 import { getTierById } from './tiers'
 import { getPricing, coursePrice, tierPrice } from './pricing'
 import { siteOrigin } from './site-url'
+import { BRAND } from './brand'
 import type { PaymentReceipt } from './email'
 
 /**
@@ -17,10 +18,10 @@ import type { PaymentReceipt } from './email'
  * checkout and payment, a legitimate payment is refused here and logged for review.
  */
 function underpaymentReason(tx: PaystackVerifyResult, expectedKes: number): string | null {
-  if (tx.currency !== 'KES') return `unexpected currency ${tx.currency}`
+  if (tx.currency !== BRAND.currency) return `unexpected currency ${tx.currency}`
   const expectedSubunit = Math.round(expectedKes * 100)
   if (!(tx.amount >= expectedSubunit)) {
-    return `amount ${tx.amount / 100} KES is below the price ${expectedKes} KES`
+    return `amount ${tx.amount / 100} ${BRAND.currency} is below the price ${expectedKes} ${BRAND.currency}`
   }
   return null
 }

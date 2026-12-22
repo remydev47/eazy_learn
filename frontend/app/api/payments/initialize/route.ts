@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/brand'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { getTierById } from '@/lib/tiers'
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
   const rawEmail = session.user.email ?? ''
   const email =
     !rawEmail.includes('@') || /\.(local|test|invalid|localhost|example)$/i.test(rawEmail)
-      ? `user${session.user.moodleId}@kodeclass.com`
+      ? `user${session.user.moodleId}@${BRAND.domain}`
       : rawEmail
 
   // Never price from fallbacks: if Moodle can't be read, refuse rather than charge a wrong amount.

@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND, formatMoney } from "@/lib/brand";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -48,9 +49,9 @@ export default function AdminSettingsPage() {
   const [twoFA, setTwoFA]             = useState(true);
   const [emailVerify, setEmailVerify] = useState(true);
   const [saved, setSaved]             = useState(false);
-  const [platformName, setPlatformName] = useState("KodeClass LMS");
-  const [supportEmail, setSupportEmail] = useState("support@kodeclass.com");
-  const [siteUrl, setSiteUrl]           = useState("https://kodeclass.com");
+  const [platformName, setPlatformName] = useState(`${BRAND.name} LMS`);
+  const [supportEmail, setSupportEmail] = useState<string>(BRAND.supportEmail);
+  const [siteUrl, setSiteUrl]           = useState(`https://${BRAND.domain}`);
 
   function handleSave() {
     setSaved(true);
@@ -64,8 +65,8 @@ export default function AdminSettingsPage() {
       <aside className="w-52 shrink-0 bg-white border-r border-slate-100 flex flex-col">
         <div className="px-5 pt-5 pb-4 border-b border-slate-100">
           <Link href="/" className="flex items-center gap-0.5 mb-1">
-            <span className="text-xl font-bold text-slate-900">Kode</span>
-            <span className="text-xl font-bold text-[#1A6EF5]">Class</span>
+            <span className="text-xl font-bold text-slate-900">{BRAND.wordmark[0]}</span>
+            <span className="text-xl font-bold text-brand">{BRAND.wordmark[1]}</span>
           </Link>
           <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
             Academic Admin
@@ -80,7 +81,7 @@ export default function AdminSettingsPage() {
                 href={item.href}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   item.active
-                    ? "bg-[#1A6EF5] text-white"
+                    ? "bg-brand text-white"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
@@ -140,7 +141,7 @@ export default function AdminSettingsPage() {
                 onClick={() => setActiveTab(id)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                   activeTab === id
-                    ? "bg-[#1A6EF5] text-white"
+                    ? "bg-brand text-white"
                     : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                 }`}
               >
@@ -171,7 +172,7 @@ export default function AdminSettingsPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1.5">Default Language</label>
-                    <select className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/20">
+                    <select className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20">
                       <option>English (US)</option>
                       <option>French</option>
                       <option>Spanish</option>
@@ -179,7 +180,7 @@ export default function AdminSettingsPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1.5">Timezone</label>
-                    <select className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/20">
+                    <select className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20">
                       <option>UTC+0 — London</option>
                       <option>UTC-5 — New York</option>
                       <option>UTC+1 — Paris</option>
@@ -187,7 +188,7 @@ export default function AdminSettingsPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1.5">Currency</label>
-                    <select className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/20">
+                    <select className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20">
                       <option>USD — US Dollar</option>
                       <option>EUR — Euro</option>
                       <option>GBP — British Pound</option>
@@ -269,7 +270,7 @@ export default function AdminSettingsPage() {
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-slate-600 mb-1">Business Email</label>
-                        <Input type="email" defaultValue="payments@kodeclass.com" className="h-9 text-sm" />
+                        <Input type="email" defaultValue={`payments@${BRAND.domain}`} className="h-9 text-sm" />
                       </div>
                     </div>
                   </div>
@@ -294,7 +295,7 @@ export default function AdminSettingsPage() {
               <div className="grid grid-cols-2 gap-5">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">Provider</label>
-                  <select className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/20">
+                  <select className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20">
                     <option>Resend</option>
                     <option>SendGrid</option>
                     <option>SMTP</option>
@@ -302,7 +303,7 @@ export default function AdminSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">From Address</label>
-                  <Input defaultValue="no-reply@kodeclass.com" type="email" className="h-10" />
+                  <Input defaultValue={`no-reply@${BRAND.domain}`} type="email" className="h-10" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">API Key</label>
@@ -310,7 +311,7 @@ export default function AdminSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">Reply-To</label>
-                  <Input defaultValue="support@kodeclass.com" type="email" className="h-10" />
+                  <Input defaultValue={BRAND.supportEmail} type="email" className="h-10" />
                 </div>
               </div>
             </div>
@@ -331,7 +332,7 @@ export default function AdminSettingsPage() {
                     </div>
                     <button
                       onClick={() => setTwoFA(!twoFA)}
-                      className={`relative w-12 h-6 rounded-full transition-colors ${twoFA ? "bg-[#1A6EF5]" : "bg-slate-200"}`}
+                      className={`relative w-12 h-6 rounded-full transition-colors ${twoFA ? "bg-brand" : "bg-slate-200"}`}
                     >
                       <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${twoFA ? "translate-x-7" : "translate-x-1"}`} />
                     </button>
@@ -344,7 +345,7 @@ export default function AdminSettingsPage() {
                     </div>
                     <button
                       onClick={() => setEmailVerify(!emailVerify)}
-                      className={`relative w-12 h-6 rounded-full transition-colors ${emailVerify ? "bg-[#1A6EF5]" : "bg-slate-200"}`}
+                      className={`relative w-12 h-6 rounded-full transition-colors ${emailVerify ? "bg-brand" : "bg-slate-200"}`}
                     >
                       <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${emailVerify ? "translate-x-7" : "translate-x-1"}`} />
                     </button>
@@ -388,7 +389,7 @@ export default function AdminSettingsPage() {
                         className={`text-xs font-semibold px-4 py-1.5 rounded-lg transition-colors ${
                           plugin.connected
                             ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                            : "bg-[#1A6EF5] text-white hover:bg-blue-600"
+                            : "bg-brand text-white hover:bg-brand-dark"
                         }`}
                       >
                         {plugin.connected ? "Connected" : "Connect"}
@@ -411,9 +412,9 @@ export default function AdminSettingsPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-2xl font-bold text-white">$48.20</p>
+                  <p className="text-2xl font-bold text-white">{formatMoney(48.2)}</p>
                   <p className="text-xs text-slate-400">estimated this month</p>
-                  <button className="mt-2 text-xs font-semibold text-[#1A6EF5] hover:underline">Manage Instance →</button>
+                  <button className="mt-2 text-xs font-semibold text-brand hover:underline">Manage Instance →</button>
                 </div>
               </div>
             </div>
@@ -427,7 +428,7 @@ export default function AdminSettingsPage() {
               className={`inline-flex items-center gap-2 font-semibold text-sm px-6 py-2.5 rounded-lg transition-all ${
                 saved
                   ? "bg-emerald-500 text-white"
-                  : "bg-[#1A6EF5] hover:bg-blue-600 text-white"
+                  : "bg-brand hover:bg-brand-dark text-white"
               }`}
             >
               {saved ? (

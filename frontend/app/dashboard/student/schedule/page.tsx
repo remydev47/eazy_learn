@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Calendar, Video } from "lucide-react";
@@ -46,7 +47,7 @@ export default async function SchedulePage() {
               {enrolled.map((c) => (
                 <div key={c.id} className="flex items-center justify-between px-5 py-4">
                   <span className="text-sm font-medium text-slate-800">{c.fullname}</span>
-                  <Link href={`/live/${c.shortname}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1A6EF5] hover:underline">
+                  <Link href={`/live/${c.shortname}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline">
                     <Video className="w-3.5 h-3.5" /> Join room
                   </Link>
                 </div>
@@ -64,7 +65,7 @@ export default async function SchedulePage() {
               {deadlines.map((d, i) => (
                 <div key={i} className="flex items-center justify-between px-5 py-4">
                   <span className="text-sm font-medium text-slate-800">{d.title}</span>
-                  <span className="text-xs text-slate-500">{new Date(d.ts * 1000).toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short" })}</span>
+                  <span className="text-xs text-slate-500">{formatDate(d.ts * 1000, { weekday: "short", day: "numeric", month: "short" })}</span>
                 </div>
               ))}
             </div>

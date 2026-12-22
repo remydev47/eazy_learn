@@ -31,7 +31,7 @@ function ModuleView({ m }: { m: CourseModule }) {
   if (m.modname === "resource" && m.contents?.length) {
     return (
       <div className="space-y-3">
-        <p className="font-semibold text-slate-800 flex items-center gap-2"><FileText className="w-4 h-4 text-[#1A6EF5]" />{m.name}</p>
+        <p className="font-semibold text-slate-800 flex items-center gap-2"><FileText className="w-4 h-4 text-brand" />{m.name}</p>
         {m.contents.filter((c) => c.type === "file" && c.fileurl).map((c, i) => {
           const url = proxy(c.fileurl!);
           if (c.mimetype?.startsWith("video/")) {
@@ -65,7 +65,7 @@ function ModuleView({ m }: { m: CourseModule }) {
           // opened as a file (there's no view-without-download for these — convert to
           // PDF to get inline display with downloads disabled).
           return (
-            <a key={i} href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-[#1A6EF5] border border-[#1A6EF5]/40 rounded-lg px-3.5 py-2 hover:bg-blue-50 transition-colors">
+            <a key={i} href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-brand border border-brand/40 rounded-lg px-3.5 py-2 hover:bg-blue-50 transition-colors">
               <FileText className="w-4 h-4" /> Open {c.filename}
             </a>
           );
@@ -79,11 +79,11 @@ function ModuleView({ m }: { m: CourseModule }) {
     const embed = ytEmbed(ext);
     return (
       <div className="space-y-2">
-        <p className="font-semibold text-slate-800 flex items-center gap-2"><Video className="w-4 h-4 text-[#1A6EF5]" />{m.name}</p>
+        <p className="font-semibold text-slate-800 flex items-center gap-2"><Video className="w-4 h-4 text-brand" />{m.name}</p>
         {embed ? (
           <div className="relative aspect-video"><iframe className="absolute inset-0 w-full h-full rounded-lg border border-slate-200" src={embed} title={m.name} allowFullScreen /></div>
         ) : (
-          <a href={ext} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm text-[#1A6EF5] hover:underline"><Link2 className="w-4 h-4" /> Open link</a>
+          <a href={ext} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm text-brand hover:underline"><Link2 className="w-4 h-4" /> Open link</a>
         )}
       </div>
     );
@@ -121,7 +121,7 @@ export default async function LearnPage({ params }: { params: Promise<{ slug: st
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm max-w-md w-full p-8 text-center">
           <h1 className="text-2xl font-bold text-slate-900 mb-2">Enrol to access this course</h1>
           <p className="text-slate-500 mb-6">Buy <strong>{course.title}</strong> to start learning.</p>
-          <Link href={`/courses/${slug}`} className="inline-block bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold px-6 py-3 rounded-lg">View course</Link>
+          <Link href={`/courses/${slug}`} className="inline-block bg-brand hover:bg-brand-dark text-white font-semibold px-6 py-3 rounded-lg">View course</Link>
         </div>
       </main>
     );
@@ -149,7 +149,7 @@ export default async function LearnPage({ params }: { params: Promise<{ slug: st
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link href="/dashboard/student" className="text-sm text-slate-500 hover:text-slate-900">← My dashboard</Link>
           <span className="text-sm font-semibold text-slate-800 truncate px-3">{course.title}</span>
-          <Link href={`/live/${slug}`} className="text-xs font-semibold text-[#1A6EF5] hover:underline whitespace-nowrap">Join Live</Link>
+          <Link href={`/live/${slug}`} className="text-xs font-semibold text-brand hover:underline whitespace-nowrap">Join Live</Link>
         </div>
       </header>
 

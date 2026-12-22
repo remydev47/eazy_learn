@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND, formatNumber } from "@/lib/brand";
 import Link from "next/link";
 import {
   LayoutDashboard, BookOpen, Users, BarChart2, DollarSign,
@@ -42,8 +43,8 @@ export default function InstructorAnalyticsPage() {
       <aside className="w-52 shrink-0 bg-white border-r border-slate-100 flex flex-col">
         <div className="px-5 pt-5 pb-4 border-b border-slate-100">
           <Link href="/" className="flex items-center gap-0.5">
-            <span className="text-xl font-bold text-slate-900">Kode</span>
-            <span className="text-xl font-bold text-[#1A6EF5]">Class</span>
+            <span className="text-xl font-bold text-slate-900">{BRAND.wordmark[0]}</span>
+            <span className="text-xl font-bold text-brand">{BRAND.wordmark[1]}</span>
           </Link>
           <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mt-0.5">Academic Portal</p>
         </div>
@@ -53,7 +54,7 @@ export default function InstructorAnalyticsPage() {
             return (
               <Link key={item.href} href={item.href}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  item.active ? "bg-[#1A6EF5] text-white" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  item.active ? "bg-brand text-white" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />{item.label}
@@ -87,7 +88,7 @@ export default function InstructorAnalyticsPage() {
               { label: "Total Students",   value: "12,482", delta: "+8.2% this month", color: "text-slate-900"   },
               { label: "Avg Completion",   value: "68%",    delta: "+4% vs last month", color: "text-emerald-600" },
               { label: "Avg Rating",       value: "4.92",   delta: "Based on 4,500+ reviews", color: "text-amber-500" },
-              { label: "Watch Time (hrs)", value: "48.2k",  delta: "+12% this week",   color: "text-[#1A6EF5]"   },
+              { label: "Watch Time (hrs)", value: "48.2k",  delta: "+12% this week",   color: "text-brand"   },
             ].map((c) => (
               <div key={c.label} className="bg-white rounded-2xl border border-slate-200 p-5">
                 <p className="text-xs text-slate-500 mb-1">{c.label}</p>
@@ -123,10 +124,10 @@ export default function InstructorAnalyticsPage() {
                   <div key={c.title}>
                     <div className="flex justify-between text-sm mb-1">
                       <span className="font-medium text-slate-800 truncate pr-4">{c.title}</span>
-                      <span className="text-slate-500 shrink-0">{c.enrolled.toLocaleString()} students</span>
+                      <span className="text-slate-500 shrink-0">{formatNumber(c.enrolled)} students</span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Progress value={c.completion} className="flex-1 h-2 [&>div]:bg-[#1A6EF5]" />
+                      <Progress value={c.completion} className="flex-1 h-2 [&>div]:bg-brand" />
                       <span className="text-xs font-semibold text-slate-600 w-8 shrink-0">{c.completion}%</span>
                     </div>
                   </div>

@@ -42,7 +42,7 @@ export default async function LiveClassPage({
           <p className="text-slate-500 mb-6">
             The live sessions for <strong>{course.title}</strong> are for enrolled students.
           </p>
-          <Link href="/pricing" className="inline-block bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold px-6 py-3 rounded-lg">
+          <Link href="/pricing" className="inline-block bg-brand hover:bg-brand-dark text-white font-semibold px-6 py-3 rounded-lg">
             View pricing
           </Link>
         </div>

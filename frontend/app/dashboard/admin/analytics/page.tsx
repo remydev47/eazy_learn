@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND, formatMoney, formatNumber } from "@/lib/brand";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -46,11 +47,11 @@ const userGrowthData = [
 const BAR_COLORS = [
   "#FBCFBF","#F9B49A","#F79A76","#F47F52",
   "#F2652E","#D4541F","#B84515","#9F3B0F",
-  "#1A6EF5","#E04209",
+  BRAND.colors.primary,"#E04209",
 ];
 
 const pieData = [
-  { name: "Technology",  value: 38, fill: "#1A6EF5" },
+  { name: "Technology",  value: 38, fill: BRAND.colors.primary },
   { name: "Data Science",value: 24, fill: "#F47F52" },
   { name: "Design",      value: 18, fill: "#CBD5E1" },
   { name: "Business",    value: 13, fill: "#94a3b8" },
@@ -89,8 +90,8 @@ export default function AdminAnalyticsPage() {
       <aside className="w-52 shrink-0 bg-white border-r border-slate-100 flex flex-col">
         <div className="px-5 pt-5 pb-4 border-b border-slate-100">
           <Link href="/" className="flex items-center gap-0.5 mb-1">
-            <span className="text-xl font-bold text-slate-900">Kode</span>
-            <span className="text-xl font-bold text-[#1A6EF5]">Class</span>
+            <span className="text-xl font-bold text-slate-900">{BRAND.wordmark[0]}</span>
+            <span className="text-xl font-bold text-brand">{BRAND.wordmark[1]}</span>
           </Link>
           <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
             Academic Admin
@@ -157,7 +158,7 @@ export default function AdminAnalyticsPage() {
           <div className="grid grid-cols-4 gap-5 mb-8">
             {[
               { label: "Total Users",       value: "84,201",   icon: Users,       color: "text-blue-600"    },
-              { label: "Total Revenue",     value: "$1.48M",   icon: TrendingUp,  color: "text-[#1A6EF5]"   },
+              { label: "Total Revenue",     value: formatMoney(1_480_000, { compact: true }),   icon: TrendingUp,  color: "text-brand"   },
               { label: "Avg Rating",        value: "4.82",     icon: Star,        color: "text-amber-500"   },
               { label: "Global Reach",      value: "62 countries", icon: Globe,   color: "text-emerald-600" },
             ].map((card) => {
@@ -192,7 +193,7 @@ export default function AdminAnalyticsPage() {
                   <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#94a3b8" }} />
                   <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#94a3b8" }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
                   <Tooltip
-                    formatter={(v) => typeof v === "number" ? [`${v.toLocaleString()} users`, "Users"] : [String(v), "Users"]}
+                    formatter={(v) => typeof v === "number" ? [`${formatNumber(v)} users`, "Users"] : [String(v), "Users"]}
                     contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 12 }}
                     cursor={{ fill: "rgba(0,0,0,0.03)" }}
                   />
@@ -208,7 +209,7 @@ export default function AdminAnalyticsPage() {
             {/* Revenue by Category donut */}
             <div className="bg-white rounded-2xl border border-slate-200 p-6">
               <h3 className="text-base font-bold text-slate-900 mb-1">Revenue by Category</h3>
-              <p className="text-xs text-slate-500 mb-4">Total $1.2M across all categories</p>
+              <p className="text-xs text-slate-500 mb-4">Total {formatMoney(1_200_000, { compact: true })} across all categories</p>
               <div className="flex justify-center mb-4">
                 <ResponsiveContainer width={160} height={160}>
                   <PieChart>
@@ -261,7 +262,7 @@ export default function AdminAnalyticsPage() {
                 >
                   <span className="text-sm font-bold text-slate-400">#{course.rank}</span>
                   <p className="text-sm font-semibold text-slate-900 truncate">{course.name}</p>
-                  <span className="text-sm text-slate-700">{course.enrolled.toLocaleString()}</span>
+                  <span className="text-sm text-slate-700">{formatNumber(course.enrolled)}</span>
                   <div className="flex items-center gap-1">
                     <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
                     <span className="text-sm font-medium text-slate-800">{course.rating}</span>
@@ -313,11 +314,11 @@ export default function AdminAnalyticsPage() {
                   <div className="space-y-3 flex-1">
                     <div className="bg-slate-700 rounded-xl p-4">
                       <p className="text-xs text-slate-400 mb-1">Total Students</p>
-                      <p className="text-2xl font-bold text-white">{inst.students.toLocaleString()}</p>
+                      <p className="text-2xl font-bold text-white">{formatNumber(inst.students)}</p>
                     </div>
                     <div className="bg-slate-700 rounded-xl p-4">
                       <p className="text-xs text-slate-400 mb-1">Monthly Earnings</p>
-                      <p className="text-2xl font-bold text-[#1A6EF5]">${inst.earnings.toLocaleString()}</p>
+                      <p className="text-2xl font-bold text-brand">{formatMoney(inst.earnings)}</p>
                     </div>
                   </div>
                   <div className="flex gap-1 mt-4 justify-center">
@@ -325,7 +326,7 @@ export default function AdminAnalyticsPage() {
                       <div
                         key={j}
                         className={`h-1.5 rounded-full transition-all ${
-                          j === instructorIndex ? "w-6 bg-[#1A6EF5]" : "w-1.5 bg-slate-600"
+                          j === instructorIndex ? "w-6 bg-brand" : "w-1.5 bg-slate-600"
                         }`}
                       />
                     ))}

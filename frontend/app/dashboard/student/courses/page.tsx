@@ -39,7 +39,7 @@ export default async function MyCoursesPage() {
           {courses.length === 0 ? (
             <div className="bg-white border border-dashed border-slate-200 rounded-2xl p-10 text-center">
               <p className="text-slate-600 font-medium mb-4">Browse the catalog to enrol in your first course.</p>
-              <Link href="/courses" className="inline-block bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold text-sm px-5 py-2.5 rounded-lg">Browse courses</Link>
+              <Link href="/courses" className="inline-block bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-5 py-2.5 rounded-lg">Browse courses</Link>
             </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-5">
@@ -51,12 +51,12 @@ export default async function MyCoursesPage() {
                   <div className="p-5">
                     <h3 className="font-bold text-slate-900 mb-3 leading-snug">{course.title}</h3>
                     <div className="flex justify-end">
-                      <span className="text-sm font-semibold text-[#1A6EF5]">{course.progress}% Complete</span>
+                      <span className="text-sm font-semibold text-brand">{course.progress}% Complete</span>
                     </div>
-                    <Progress value={course.progress} className="mt-2 h-1.5 [&>div]:bg-[#1A6EF5]" />
+                    <Progress value={course.progress} className="mt-2 h-1.5 [&>div]:bg-brand" />
                     <div className="mt-4 flex gap-2">
                       <Link href={`/learn/${course.slug}`} className="flex-1 text-center text-xs font-semibold bg-slate-900 text-white py-2 rounded-lg hover:bg-slate-800">Course content</Link>
-                      <Link href={`/live/${course.slug}`} className="flex-1 text-center text-xs font-semibold border border-[#1A6EF5] text-[#1A6EF5] py-2 rounded-lg hover:bg-blue-50">Join Live Class</Link>
+                      <Link href={`/live/${course.slug}`} className="flex-1 text-center text-xs font-semibold border border-brand text-brand py-2 rounded-lg hover:bg-blue-50">Join Live Class</Link>
                     </div>
                   </div>
                 </div>

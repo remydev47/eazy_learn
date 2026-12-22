@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
@@ -57,7 +58,7 @@ export default function SignupPage() {
           </p>
           <Link
             href="/login"
-            className="inline-block w-full bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition-colors"
+            className="inline-block w-full bg-brand hover:bg-brand-dark text-white font-semibold py-3 rounded-lg transition-colors"
           >
             Go to sign in
           </Link>
@@ -71,7 +72,7 @@ export default function SignupPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <span className="text-2xl font-bold text-[#1A6EF5]">KodeClass</span>
+            <span className="text-2xl font-bold text-brand">{BRAND.name}</span>
           </Link>
           <h1 className="text-2xl font-bold text-slate-900 mt-6">Create your account</h1>
           <p className="text-sm text-slate-500 mt-1">Start learning in minutes.</p>
@@ -91,7 +92,7 @@ export default function SignupPage() {
                 <input
                   type="text" required value={form.firstname} onChange={update("firstname")}
                   autoComplete="given-name"
-                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/30 focus:border-[#1A6EF5]"
+                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   placeholder="Jane"
                 />
               </div>
@@ -100,7 +101,7 @@ export default function SignupPage() {
                 <input
                   type="text" required value={form.lastname} onChange={update("lastname")}
                   autoComplete="family-name"
-                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/30 focus:border-[#1A6EF5]"
+                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   placeholder="Wanjiku"
                 />
               </div>
@@ -110,7 +111,7 @@ export default function SignupPage() {
               <input
                 type="email" required value={form.email} onChange={update("email")}
                 autoComplete="email"
-                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/30 focus:border-[#1A6EF5]"
+                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                 placeholder="you@example.com"
               />
             </div>
@@ -119,14 +120,14 @@ export default function SignupPage() {
               <input
                 type="password" required value={form.password} onChange={update("password")}
                 autoComplete="new-password" minLength={8}
-                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/30 focus:border-[#1A6EF5]"
+                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                 placeholder="At least 8 characters"
               />
             </div>
             <Turnstile ref={turnstile} action="signup" onToken={setCaptcha} />
             <button
               type="submit" disabled={loading || waitingForCaptcha}
-              className="w-full inline-flex items-center justify-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors disabled:opacity-60"
             >
               {loading ? "Creating account…" : waitingForCaptcha ? "Checking you're human…" : "Create account"}
             </button>
@@ -134,7 +135,7 @@ export default function SignupPage() {
 
           <p className="mt-6 text-center text-xs text-slate-500">
             Already have an account?{" "}
-            <Link href="/login" className="font-semibold text-[#1A6EF5] hover:underline">
+            <Link href="/login" className="font-semibold text-brand hover:underline">
               Sign in
             </Link>
           </p>

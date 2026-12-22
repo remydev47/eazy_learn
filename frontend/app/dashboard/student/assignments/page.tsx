@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 import { auth } from "@/lib/auth";
@@ -9,8 +10,7 @@ export const dynamic = "force-dynamic";
 
 function fmtDue(ts: number, now: number) {
   if (!ts) return "No due date";
-  const d = new Date(ts * 1000);
-  const label = d.toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" });
+  const label = formatDate(ts * 1000, { day: "numeric", month: "short", year: "numeric" });
   return ts < now ? `Was due ${label}` : `Due ${label}`;
 }
 

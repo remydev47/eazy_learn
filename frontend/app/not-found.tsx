@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -8,7 +9,7 @@ export default function NotFound() {
     { label: "Meet Instructors",  href: "/instructors" },
     { label: "Free Resources",    href: "/resources"   },
     { label: "Pricing",           href: "/pricing"     },
-    { label: "About KodeClass",    href: "/about"       },
+    { label: `About ${BRAND.name}`,    href: "/about"       },
     { label: "Contact us",        href: "/contact"     },
   ];
 
@@ -25,7 +26,7 @@ export default function NotFound() {
               404
             </p>
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="bg-[#1A6EF5] text-white text-sm font-bold px-5 py-2 rounded-full shadow-lg">
+              <div className="bg-brand text-white text-sm font-bold px-5 py-2 rounded-full shadow-lg">
                 Page not found
               </div>
             </div>
@@ -44,7 +45,7 @@ export default function NotFound() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="border border-slate-200 hover:border-[#1A6EF5]/40 hover:bg-blue-50/50 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 hover:text-[#1A6EF5] transition-colors"
+                className="border border-slate-200 hover:border-brand/40 hover:bg-blue-50/50 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 hover:text-brand transition-colors"
               >
                 {link.label}
               </Link>
@@ -53,7 +54,7 @@ export default function NotFound() {
 
           <Link
             href="/"
-            className="inline-flex items-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors"
+            className="inline-flex items-center gap-2 bg-brand hover:bg-brand-dark text-white font-semibold px-8 py-3.5 rounded-xl transition-colors"
           >
             ← Back to home
           </Link>

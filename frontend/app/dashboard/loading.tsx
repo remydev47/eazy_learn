@@ -10,7 +10,7 @@ export default function DashboardLoading() {
 
       <aside className="hidden sm:flex w-52 shrink-0 bg-white border-r border-slate-100 flex-col">
         <div className="px-5 pt-5 pb-4 border-b border-slate-100">
-          <span className="text-xl font-bold text-[#1A6EF5]">KodeClass</span>
+          <span className="text-xl font-bold text-brand">{BRAND.name}</span>
         </div>
         <div className="p-4 space-y-3 animate-pulse">
           {Array.from({ length: 7 }, (_, i) => (
@@ -34,4 +34,5 @@ export default function DashboardLoading() {
       </main>
     </div>
   );
-}
+}import { BRAND } from "@/lib/brand";
+

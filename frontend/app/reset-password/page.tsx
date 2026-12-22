@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -55,7 +56,7 @@ export default function ResetPasswordPage({
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <span className="text-2xl font-bold text-[#1A6EF5]">KodeClass</span>
+            <span className="text-2xl font-bold text-brand">{BRAND.name}</span>
           </Link>
           <h1 className="text-2xl font-bold text-slate-900 mt-6">Choose a new password</h1>
           <p className="text-sm text-slate-500 mt-1">At least 8 characters, with a mix of letters, a number and a symbol.</p>
@@ -75,7 +76,7 @@ export default function ResetPasswordPage({
           ) : !token ? (
             <div className="text-center text-sm text-slate-500">
               <p>This page needs a valid reset link.</p>
-              <Link href="/forgot-password" className="inline-block mt-4 font-semibold text-[#1A6EF5] hover:underline">
+              <Link href="/forgot-password" className="inline-block mt-4 font-semibold text-brand hover:underline">
                 Request a reset link
               </Link>
             </div>
@@ -93,7 +94,7 @@ export default function ResetPasswordPage({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="new-password"
-                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/30 focus:border-[#1A6EF5]"
+                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   placeholder="••••••••"
                 />
               </div>
@@ -106,14 +107,14 @@ export default function ResetPasswordPage({
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   autoComplete="new-password"
-                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A6EF5]/30 focus:border-[#1A6EF5]"
+                  className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   placeholder="••••••••"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 disabled:opacity-60 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark disabled:opacity-60 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
               >
                 {loading ? "Updating…" : "Update password"}
               </button>

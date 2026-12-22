@@ -45,13 +45,13 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
             <button
               type="button"
               onClick={() => retry()}
-              className="inline-flex items-center justify-center bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors"
+              className="inline-flex items-center justify-center bg-brand hover:bg-brand-dark text-white font-semibold px-8 py-3.5 rounded-xl transition-colors"
             >
               Try again
             </button>
             <Link
               href="/"
-              className="inline-flex items-center justify-center border border-slate-200 hover:border-[#1A6EF5]/40 hover:bg-blue-50/50 text-slate-700 font-semibold px-8 py-3.5 rounded-xl transition-colors"
+              className="inline-flex items-center justify-center border border-slate-200 hover:border-brand/40 hover:bg-blue-50/50 text-slate-700 font-semibold px-8 py-3.5 rounded-xl transition-colors"
             >
               Back to home
             </Link>

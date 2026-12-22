@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
@@ -15,11 +16,11 @@ const values = [
     title: "Accessible Education",
     body: "We believe quality learning should never be gated by geography or income. Our free tier, flexible pricing, and regional scholarships reflect that commitment.",
     bg: "bg-blue-50",
-    accent: "bg-[#1A6EF5]",
+    accent: "bg-brand",
   },
   {
     title: "Practitioner-Led Teaching",
-    body: "Every instructor on KodeClass is a verified practitioner — working professionals, academics, and researchers who bring real-world context into every lesson.",
+    body: `Every instructor on ${BRAND.name} is a verified practitioner — working professionals, academics, and researchers who bring real-world context into every lesson.`,
     bg: "bg-slate-50",
     accent: "bg-slate-800",
   },
@@ -32,7 +33,7 @@ const values = [
 ];
 
 const team = [
-  { name: "Amara Osei",        role: "Co-Founder & CEO",       initials: "AO", color: "bg-[#1A6EF5]"   },
+  { name: "Amara Osei",        role: "Co-Founder & CEO",       initials: "AO", color: "bg-brand"   },
   { name: "Dr. Lena Fischer",  role: "Head of Curriculum",     initials: "LF", color: "bg-blue-600"    },
   { name: "Marcus Webb",       role: "CTO",                    initials: "MW", color: "bg-slate-800"   },
   { name: "Priya Nair",        role: "Head of Partnerships",   initials: "PN", color: "bg-violet-600"  },
@@ -48,14 +49,14 @@ export default function AboutPage() {
       {/* Hero */}
       <section className="bg-slate-900 py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="inline-block bg-[#1A6EF5]/10 text-[#1A6EF5] text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
+          <span className="inline-block bg-brand/10 text-brand text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
             Our Story
           </span>
           <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight max-w-3xl mx-auto mb-6">
             We are building the future of professional learning
           </h1>
           <p className="text-lg text-slate-400 max-w-2xl mx-auto">
-            KodeClass was founded on a simple belief: that skill development should be as accessible as the internet itself. We partner with world-class instructors to deliver courses that actually change careers.
+            {BRAND.name} was founded on a simple belief: that skill development should be as accessible as the internet itself. We partner with world-class instructors to deliver courses that actually change careers.
           </p>
         </div>
       </section>
@@ -66,7 +67,7 @@ export default function AboutPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100">
             {stats.map((stat) => (
               <div key={stat.label} className="py-10 px-8 text-center">
-                <p className="text-4xl font-bold text-[#1A6EF5] mb-1">{stat.value}</p>
+                <p className="text-4xl font-bold text-brand mb-1">{stat.value}</p>
                 <p className="text-sm text-slate-500 font-medium">{stat.label}</p>
               </div>
             ))}
@@ -79,7 +80,7 @@ export default function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-16 items-center">
             <div>
-              <span className="text-xs font-bold text-[#1A6EF5] uppercase tracking-widest">Our Mission</span>
+              <span className="text-xs font-bold text-brand uppercase tracking-widest">Our Mission</span>
               <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-3 mb-6 leading-snug">
                 Closing the gap between learning and doing
               </h2>
@@ -91,7 +92,7 @@ export default function AboutPage() {
               </p>
               <Link
                 href="/courses"
-                className="inline-flex items-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold px-6 py-3 rounded-xl transition-colors"
+                className="inline-flex items-center gap-2 bg-brand hover:bg-brand-dark text-white font-semibold px-6 py-3 rounded-xl transition-colors"
               >
                 Explore our courses
               </Link>
@@ -113,7 +114,7 @@ export default function AboutPage() {
       <section className="py-24 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <span className="text-xs font-bold text-[#1A6EF5] uppercase tracking-widest">What drives us</span>
+            <span className="text-xs font-bold text-brand uppercase tracking-widest">What drives us</span>
             <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-3">Our core values</h2>
           </div>
           <div className="grid sm:grid-cols-3 gap-6">
@@ -132,7 +133,7 @@ export default function AboutPage() {
       <section className="py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <span className="text-xs font-bold text-[#1A6EF5] uppercase tracking-widest">The people</span>
+            <span className="text-xs font-bold text-brand uppercase tracking-widest">The people</span>
             <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mt-3">Meet the team</h2>
             <p className="text-slate-500 mt-3 max-w-xl mx-auto">
               A distributed team of educators, engineers, and designers united by a passion for learning that works.
@@ -153,7 +154,7 @@ export default function AboutPage() {
       </section>
 
       {/* CTA banner */}
-      <section className="py-20 bg-[#1A6EF5]">
+      <section className="py-20 bg-brand">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
             Ready to start learning?
@@ -164,7 +165,7 @@ export default function AboutPage() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/courses"
-              className="inline-flex items-center justify-center gap-2 bg-white text-[#1A6EF5] font-bold px-8 py-3.5 rounded-xl hover:bg-blue-50 transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-white text-brand font-bold px-8 py-3.5 rounded-xl hover:bg-blue-50 transition-colors"
             >
               Browse Courses
             </Link>

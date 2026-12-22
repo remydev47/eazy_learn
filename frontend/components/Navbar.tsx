@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
@@ -51,8 +52,8 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center shrink-0">
-            <span className="text-xl font-bold text-slate-900">Kode</span>
-            <span className="text-xl font-bold text-[#1A6EF5]">Class</span>
+            <span className="text-xl font-bold text-slate-900">{BRAND.wordmark[0]}</span>
+            <span className="text-xl font-bold text-brand">{BRAND.wordmark[1]}</span>
           </Link>
 
           <div className="hidden md:flex items-center gap-8">
@@ -77,7 +78,7 @@ export default function Navbar() {
                   aria-haspopup="menu"
                   aria-expanded={menu}
                 >
-                  <span className="w-8 h-8 rounded-full bg-[#1A6EF5] text-white text-xs font-bold flex items-center justify-center">
+                  <span className="w-8 h-8 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center">
                     {initialsOf(user.name)}
                   </span>
                   <span className="text-sm font-medium text-slate-700 max-w-[120px] truncate">{user.name}</span>
@@ -120,7 +121,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/signup"
-                  className="text-sm bg-[#1A6EF5] text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-blue-600 transition-colors"
+                  className="text-sm bg-brand text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-brand-dark transition-colors"
                 >
                   Get Started
                 </Link>
@@ -158,7 +159,7 @@ export default function Navbar() {
             {user ? (
               <div className="pt-3 border-t border-slate-100 mt-2 flex flex-col gap-1">
                 <div className="flex items-center gap-2 px-2 py-2">
-                  <span className="w-8 h-8 rounded-full bg-[#1A6EF5] text-white text-xs font-bold flex items-center justify-center">
+                  <span className="w-8 h-8 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center">
                     {initialsOf(user.name)}
                   </span>
                   <div className="min-w-0">
@@ -187,7 +188,7 @@ export default function Navbar() {
                 <Link
                   href="/signup"
                   onClick={() => setOpen(false)}
-                  className="text-sm bg-[#1A6EF5] text-white font-semibold px-4 py-2 rounded-lg"
+                  className="text-sm bg-brand text-white font-semibold px-4 py-2 rounded-lg"
                 >
                   Get Started
                 </Link>

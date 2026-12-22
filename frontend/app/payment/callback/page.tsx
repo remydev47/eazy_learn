@@ -50,7 +50,7 @@ export default async function PaymentCallbackPage({
             <div className="flex flex-col gap-3">
               <Link
                 href="/dashboard/student"
-                className="w-full bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition-colors"
+                className="w-full bg-brand hover:bg-brand-dark text-white font-semibold py-3 rounded-lg transition-colors"
               >
                 Go to my dashboard
               </Link>
@@ -72,7 +72,7 @@ export default async function PaymentCallbackPage({
             </p>
             <Link
               href="/dashboard/student"
-              className="inline-block bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold px-6 py-3 rounded-lg transition-colors"
+              className="inline-block bg-brand hover:bg-brand-dark text-white font-semibold px-6 py-3 rounded-lg transition-colors"
             >
               Go to my dashboard
             </Link>

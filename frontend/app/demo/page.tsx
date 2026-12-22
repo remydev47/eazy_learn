@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import Link from "next/link";
 import {
   GraduationCap,
@@ -21,8 +22,8 @@ const dashboards = [
     description: "The learner experience — enrolled courses, progress tracking, assignments, certificates, and messaging.",
     href: "/dashboard/student",
     icon: GraduationCap,
-    color: "bg-[#1A6EF5]",
-    textColor: "text-[#1A6EF5]",
+    color: "bg-brand",
+    textColor: "text-brand",
     borderColor: "border-blue-200",
     bgLight: "bg-blue-50",
     pages: [
@@ -82,8 +83,8 @@ export default function DemoPage() {
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-xl font-bold text-slate-900">Kode</span>
-            <span className="text-xl font-bold text-[#1A6EF5]">Class</span>
+            <span className="text-xl font-bold text-slate-900">{BRAND.wordmark[0]}</span>
+            <span className="text-xl font-bold text-brand">{BRAND.wordmark[1]}</span>
             <span className="ml-2 text-xs font-semibold bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full">
               Preview Mode
             </span>

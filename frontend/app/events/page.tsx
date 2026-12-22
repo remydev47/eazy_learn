@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/brand";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -11,12 +12,10 @@ import { nowMs } from "@/lib/request-time";
 export const revalidate = 300;
 
 function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-KE", {
-    weekday: "short", day: "numeric", month: "short", year: "numeric",
-  });
+  return formatDate(iso, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-KE", { hour: "numeric", minute: "2-digit" });
+  return formatDate(iso, { hour: "numeric", minute: "2-digit" });
 }
 
 export default function EventsPage() {
@@ -55,7 +54,7 @@ export default function EventsPage() {
               {upcoming.map((e) => (
                 <div key={e.id} className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center gap-4">
                   <div className="shrink-0 w-full sm:w-32 text-center sm:text-left">
-                    <div className="flex items-center gap-1.5 text-[#1A6EF5] text-sm font-semibold justify-center sm:justify-start">
+                    <div className="flex items-center gap-1.5 text-brand text-sm font-semibold justify-center sm:justify-start">
                       <Calendar className="w-4 h-4" /> {fmtDate(e.startsAt)}
                     </div>
                     <div className="flex items-center gap-1.5 text-slate-400 text-xs mt-1 justify-center sm:justify-start">
@@ -64,7 +63,7 @@ export default function EventsPage() {
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${e.type === "webinar" ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-[#1A6EF5]"}`}>
+                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${e.type === "webinar" ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-brand"}`}>
                         {e.type === "webinar" ? "Free Webinar" : "Live Class"}
                       </span>
                     </div>
@@ -73,7 +72,7 @@ export default function EventsPage() {
                   </div>
                   <Link
                     href={joinHref(e)}
-                    className="shrink-0 inline-flex items-center gap-2 bg-slate-900 hover:bg-[#1A6EF5] text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors"
+                    className="shrink-0 inline-flex items-center gap-2 bg-slate-900 hover:bg-brand text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors"
                   >
                     <Video className="w-4 h-4" /> Join
                   </Link>

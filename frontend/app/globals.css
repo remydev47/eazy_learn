@@ -16,9 +16,11 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-brand: #1a6ef5;
-  --color-brand-dark: #1557c0;
-  --color-brand-light: #eff6ff;
+  /* Brand colour: the root layout sets --brand from BRAND.colors.primary (lib/brand.ts),
+     so change it there. The dark (hover) and light shades are derived from it. */
+  --color-brand: var(--brand);
+  --color-brand-dark: color-mix(in oklab, var(--brand) 82%, black);
+  --color-brand-light: color-mix(in oklab, var(--brand) 7%, white);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);

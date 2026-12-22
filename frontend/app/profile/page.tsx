@@ -42,7 +42,7 @@ export default async function ProfilePage() {
 
           <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 mb-6">
             <div className="flex items-center gap-4">
-              <span className="w-14 h-14 rounded-full bg-[#1A6EF5] text-white text-lg font-bold flex items-center justify-center">
+              <span className="w-14 h-14 rounded-full bg-brand text-white text-lg font-bold flex items-center justify-center">
                 {((firstname[0] ?? "") + (lastname[0] ?? "")).toUpperCase() || "U"}
               </span>
               <div className="min-w-0">

@@ -1,6 +1,7 @@
 import 'server-only'
 import crypto from 'crypto'
 import { UPSTREAM_TIMEOUT_MS } from './fetch-timeout'
+import { BRAND } from './brand'
 
 // Paystack is usually fast; allow a little longer than Moodle before giving up.
 const PAYSTACK_TIMEOUT_MS = UPSTREAM_TIMEOUT_MS + 5_000
@@ -46,7 +47,7 @@ export async function initializeTransaction(params: {
     body: JSON.stringify({
       email: params.email,
       amount: Math.round(params.amountKes * 100), // KES -> subunit
-      currency: 'KES',
+      currency: BRAND.currency,
       callback_url: params.callbackUrl,
       metadata: params.metadata,
     }),
@@ -98,7 +99,7 @@ export async function getRevenueTotals(): Promise<{ totalKes: number; count: num
     if (!json.status) return { totalKes: 0, count: 0 }
     const d = json.data ?? {}
     const byCur: Array<{ currency: string; amount: number }> = d.total_volume_by_currency ?? []
-    const kes = byCur.find((c) => c.currency === 'KES')?.amount ?? d.total_volume ?? 0
+    const kes = byCur.find((c) => c.currency === BRAND.currency)?.amount ?? d.total_volume ?? 0
     return { totalKes: Math.round(kes / 100), count: d.total_transactions ?? 0 }
   } catch {
     return { totalKes: 0, count: 0 }

@@ -1,12 +1,13 @@
+import { formatDate } from "@/lib/brand";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { PlayCircle } from "lucide-react";
 import { DEMO_VIDEOS, BLOG_POSTS } from "@/lib/demos";
 
-export const metadata = { title: "Demos & Blog — KodeClass" };
+export const metadata = { title: "Demos & Blog" };
 
 function fmt(iso: string) {
-  return new Date(iso).toLocaleDateString("en-KE", { day: "numeric", month: "long", year: "numeric" });
+  return formatDate(iso, { day: "numeric", month: "long", year: "numeric" });
 }
 
 export default function DemosPage() {
@@ -61,7 +62,7 @@ export default function DemosPage() {
                 <p className="text-xs text-slate-400 mb-2">{fmt(p.date)} · {p.readMins} min read</p>
                 <h3 className="font-bold text-slate-900 mb-2 leading-snug">{p.title}</h3>
                 <p className="text-sm text-slate-500 leading-relaxed flex-1">{p.excerpt}</p>
-                <span className="text-sm font-semibold text-[#1A6EF5] mt-4">Read more →</span>
+                <span className="text-sm font-semibold text-brand mt-4">Read more →</span>
               </article>
             ))}
           </div>
