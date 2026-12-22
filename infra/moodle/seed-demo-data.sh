@@ -143,7 +143,7 @@ if (!$mod) {
     echo "  course already has a page activity (id={$mod->id})\n";
 }
 
-echo "\nDone. Hit http://localhost:3000/api/moodle/ping to verify, then load /dashboard/student\n";
+echo "\nDone. Open http://localhost:3000/courses to verify, then load /dashboard/student\n";
 echo "Admin's enrolled courses can be checked with:\n";
 echo "  curl 'http://localhost:8080/webservice/rest/server.php?wstoken=<TOKEN>&wsfunction=core_enrol_get_users_courses&moodlewsrestformat=json&userid={$admin->id}'\n";
 PHP

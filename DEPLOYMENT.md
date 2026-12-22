@@ -112,9 +112,13 @@ In the Vercel project → **Settings → Environment Variables**, add (Productio
 | `AUTH_SECRET` | *(generate fresh: `openssl rand -base64 32`)* |
 | `AUTH_URL` | `https://ezaytech.co.ke` |
 | `AUTH_TRUST_HOST` | `true` |
-| `RESEND_API_KEY` | *(once the domain is verified in Resend; optional at first)* |
-| `RESEND_FROM` | `contact@ezaytech.co.ke` |
+| `PAYSTACK_SECRET_KEY` | *(Paystack dashboard → Settings → API keys)* |
+| `GMAIL_USER` / `GMAIL_APP_PASSWORD` | *(the account that sends verification, reset and contact emails)* |
 | `CONTACT_EMAIL` | `admin@ezaytech.co.ke` |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | *(recommended — makes the login/signup/reset/contact rate limits shared across all server instances; without them each instance counts separately)* |
+
+> `AUTH_URL` is also used to build the links in verification and password-reset
+> emails and the Paystack callback, so it must be the real public site URL.
 
 > **Do NOT reuse the local-dev `AUTH_SECRET` or `MOODLE_TOKEN`.** Generate fresh for production.
 
@@ -159,6 +163,7 @@ These are tracked in [`PROJECT_STATUS.md`](PROJECT_STATUS.md); the deploy-blocki
 | Restart Moodle | `docker compose -f docker-compose.prod.yml restart moodle` |
 | Update images | `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d` |
 | Re-run WS setup | `./setup-webservices.sh` (idempotent) |
+| **Rotate `MOODLE_TOKEN`** | `bash ./rotate-token.sh` → update Vercel + redeploy → `bash ./rotate-token.sh --revoke-old` (see `infra/moodle/README.md`) |
 | **Backup DB** | `docker exec ezay-moodle-db pg_dump -U moodle moodle > backup-$(date +%F).sql` |
 | **Backup uploads** | `docker run --rm -v moodle_moodle_files:/d -v $PWD:/b alpine tar czf /b/moodledata-$(date +%F).tgz -C /d .` |
 

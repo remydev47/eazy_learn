@@ -32,6 +32,9 @@ FUNCTIONS=(
   core_role_assign_roles
   core_course_get_courses
   core_course_get_courses_by_field
+  core_course_get_contents
+  core_user_create_users
+  enrol_manual_enrol_users
 )
 
 if ! docker ps --format '{{.Names}}' | grep -q "^${CONTAINER}$"; then
@@ -61,6 +64,71 @@ run_cli /opt/bitnami/moodle/admin/cli/cfg.php --name=enablewebservices --set=1
 # Enable REST in the active protocols list. cfg.php sets a single value, so
 # we use --component=core and the webserviceprotocols config item.
 run_cli /opt/bitnami/moodle/admin/cli/cfg.php --name=webserviceprotocols --set=rest
+# Headless signup (/api/auth/register) uses the email address as the username,
+# which needs '@' and '.' allowed in usernames.
+run_cli /opt/bitnami/moodle/admin/cli/cfg.php --name=extendedusernamechars --set=1
+
+# ── 1b. Custom profile fields the frontend depends on ──────────────────────────
+#   emailverified  — '0' blocks login until the user clicks the verification link
+#   pricing_config — JSON pricing edited at Admin → Pricing (stored on the admin user)
+# Hidden (visible=0) and locked, so users can't see or change them in Moodle's UI;
+# the admin web-service token can still read and write them.
+echo "==> Ensuring custom profile fields exist..."
+docker exec -u daemon -i "${CONTAINER}" php -d log_errors=0 <<'PHP'
+<?php
+define('CLI_SCRIPT', true);
+require('/opt/bitnami/moodle/config.php');
+global $DB;
+
+$catname = 'KodeClass (system)';
+$cat = $DB->get_record('user_info_category', ['name' => $catname]);
+if (!$cat) {
+    $cat = (object) [
+        'name' => $catname,
+        'sortorder' => $DB->count_records('user_info_category') + 1,
+    ];
+    $cat->id = $DB->insert_record('user_info_category', $cat);
+    echo "    created profile field category id={$cat->id}\n";
+}
+
+$fields = [
+    'emailverified'  => 'Email verified (managed by KodeClass)',
+    'pricing_config' => 'Pricing config (managed by KodeClass)',
+];
+$added = 0;
+foreach ($fields as $shortname => $name) {
+    if ($DB->record_exists('user_info_field', ['shortname' => $shortname])) {
+        echo "    [skip] {$shortname}\n";
+        continue;
+    }
+    $DB->insert_record('user_info_field', (object) [
+        'shortname'         => $shortname,
+        'name'              => $name,
+        'datatype'          => 'text',
+        'description'       => '',
+        'descriptionformat' => FORMAT_HTML,
+        'categoryid'        => $cat->id,
+        'sortorder'         => $DB->count_records('user_info_field', ['categoryid' => $cat->id]) + 1,
+        'required'          => 0,
+        'locked'            => 1,
+        'visible'           => 0,   // PROFILE_VISIBLE_NONE
+        'forceunique'       => 0,
+        'signup'            => 0,
+        'defaultdata'       => '',
+        'defaultdataformat' => FORMAT_MOODLE,
+        'param1'            => 30,   // display size
+        'param2'            => 2048, // max length (pricing JSON)
+        'param3'            => 0,    // not a password field
+        'param4'            => '',
+        'param5'            => '',
+    ]);
+    echo "    [add ] {$shortname}\n";
+    $added++;
+}
+if ($added) {
+    purge_all_caches();
+}
+PHP
 
 # Enable the built-in moodle_mobile_app service. NextAuth uses this for
 # login/token.php credential validation (it's preconfigured to accept any
@@ -187,11 +255,11 @@ echo
 echo "   MOODLE_URL=http://localhost:8080"
 echo "   NEXT_PUBLIC_MOODLE_URL=http://localhost:8080"
 echo "   MOODLE_TOKEN=${TOKEN}"
-echo "   MOODLE_AUTH_SERVICE=${SERVICE_SHORTNAME}"
+echo "   MOODLE_AUTH_SERVICE=moodle_mobile_app   # NOT ${SERVICE_SHORTNAME}: that one is admin-only"
 echo
 echo " Admin login:    http://localhost:8080/login/"
 echo " Admin user:     ${MOODLE_ADMIN_USER:-admin}"
 echo " Admin password: (whatever you set in infra/moodle/.env)"
 echo
-echo " Smoke test:     curl http://localhost:3000/api/moodle/ping"
+echo " Smoke test:     curl \"http://localhost:8080/webservice/rest/server.php?wstoken=\$(cat ${TOKEN_FILE})&wsfunction=core_webservice_get_site_info&moodlewsrestformat=json\""
 echo "──────────────────────────────────────────────────────────────"

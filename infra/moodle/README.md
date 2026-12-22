@@ -35,28 +35,22 @@ Copy the values printed by the setup script into `frontend/.env.local`:
 MOODLE_URL=http://localhost:8080
 NEXT_PUBLIC_MOODLE_URL=http://localhost:8080
 MOODLE_TOKEN=<the long hex string the script printed>
-MOODLE_AUTH_SERVICE=dashboard_api
+MOODLE_AUTH_SERVICE=moodle_mobile_app
 ```
+
+`MOODLE_AUTH_SERVICE` must stay `moodle_mobile_app`: it's the only service ordinary
+users may request a token for at login. `dashboard_api` is admin-only, so using it
+there would block every student and instructor from signing in.
 
 ### 5. Verify
+Check the token against Moodle directly (from `infra/moodle/`):
 ```bash
-cd ../../frontend
-npm run dev
-# in another terminal:
-curl http://localhost:3000/api/moodle/ping
+curl "http://localhost:8080/webservice/rest/server.php?wstoken=$(cat .token)&wsfunction=core_webservice_get_site_info&moodlewsrestformat=json"
 ```
-Expected response:
-```json
-{
-  "ok": true,
-  "sitename": "Ezay Tech LMS",
-  "release": "4.3...",
-  "username": "admin",
-  ...
-}
-```
+You should get JSON with `"sitename"`. Then start the frontend (`cd ../../frontend && npm run dev`)
+and open <http://localhost:3000/courses> — the catalog should list the seeded courses.
 
-If you see `ok: false`, check `docker compose logs moodle` and the message field.
+If you get `invalidtoken` or an `exception`, check `docker compose logs moodle`.
 
 ### 6. Log in to the Moodle admin UI
 - URL: <http://localhost:8080/login/>
@@ -163,17 +157,35 @@ MOODLE_TOKEN=<production token from setup-webservices.sh>
 1. Enables web services (`enablewebservices=1`)
 2. Enables the REST protocol (`webserviceprotocols=rest`)
 3. Creates an external service named "Dashboard API" with shortname `dashboard_api`
-4. Attaches 14 functions covering student / instructor / admin needs (matches `frontend/lib/moodle/client.ts`)
-5. Generates a permanent token for the admin user against that service
-6. Writes the token to `.token` and prints it
+4. Attaches the 17 functions `frontend/lib/moodle/client.ts` calls
+5. Turns on `extendedusernamechars` (signup uses the email address as the username)
+6. Creates the hidden custom profile fields the frontend depends on: `emailverified`
+   (login is blocked until it's `1`) and `pricing_config` (Admin → Pricing is stored here)
+7. Generates a permanent token for the admin user against that service
+8. Writes the token to `.token` and prints it
 
 It's safe to re-run — existing records are skipped, only missing ones are added.
 
 ---
 
+## Rotating the web-service token
+
+Do this if the token may have leaked, and on a regular schedule. It's a two-step
+rotation so the site never goes down: the old token keeps working until you revoke it.
+
+```bash
+cd infra/moodle               # /opt/moodle on the production server
+bash ./rotate-token.sh        # 1. issues a NEW token, prints it, saves it to .token
+# 2. put the new token in MOODLE_TOKEN (frontend/.env.local locally, or Vercel in
+#    production), restart/redeploy, and confirm the catalog and a login work
+bash ./rotate-token.sh --revoke-old   # 3. deletes every other Dashboard API token
+```
+
+---
+
 ## Troubleshooting
 
-### `/api/moodle/ping` returns `ok: false` with `invalidtoken`
+### Moodle calls fail with `invalidtoken`
 - Check `MOODLE_TOKEN` in `frontend/.env.local` matches the contents of `infra/moodle/.token`
 - Restart the Next.js dev server after changing env vars
 
