@@ -1,0 +1,100 @@
+# CLAUDE.md — KodeClass LMS
+
+A learning platform with a custom **Next.js frontend** (marketing site, catalog, checkout, course player, three role dashboards). A **headless Moodle** backend is the source of truth for users, courses, enrolments, completion and grades.
+
+- Current status, what's live vs static, roadmap and known issues: [PROJECT_STATUS.md](PROJECT_STATUS.md)
+- Production deploy and operations: [DEPLOYMENT.md](DEPLOYMENT.md)
+- The original May 2026 blueprint (Next 14, Stripe, PayPal) is in [docs/archive/](docs/archive/). It is history only; don't build from it.
+
+---
+
+## Documentation rule (always)
+
+**Every change updates the docs it affects, in the same commit or PR.** This covers small fixes and config, infra and script changes as well as features. A task is not done until the docs match the code. Before finishing, go through the map below, then say in your reply which docs you updated, or that none were affected.
+
+| Doc | What it covers | Update it when… |
+|---|---|---|
+| [CLAUDE.md](CLAUDE.md) | Stack, layout, how things work, conventions, commands | the stack, structure, a convention or a command changes |
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | What's built, live vs static pages, roadmap, known issues | **any** shipped change; tick roadmap items; bump "Last updated" |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Production runbook, Vercel env vars, operations | an env var, deploy step, domain or ops task changes |
+| [frontend/.env.example](frontend/.env.example) | Every env var the frontend reads | a `process.env.*` is added, renamed or removed |
+| [frontend/README.md](frontend/README.md) | Local development setup | dev setup, scripts or prerequisites change |
+| [infra/moodle/README.md](infra/moodle/README.md) | Moodle Docker stack, setup and seed scripts, token rotation | anything in `infra/` or the web-service function list changes |
+| [.githooks/README.md](.githooks/README.md) | Secret-scanning hooks | the scanner, its rules or the hooks change |
+| [docs/KodeClass-Course-Setup-Guide.html](docs/KodeClass-Course-Setup-Guide.html) | Guide for staff setting up courses in Moodle | how category, level, thumbnail, pricing or content display works changes |
+| [client-requirements.md](client-requirements.md), [CLIENT_REQUIREMENTS.md](CLIENT_REQUIREMENTS.md) | What to ask a client for (technical / plain-language) | an integration (payments, email, hosting, auth) changes |
+| [docs/archive/](docs/archive/) | Frozen history | never |
+
+---
+
+## Stack
+
+| Layer | What |
+|---|---|
+| Frontend | **Next.js 16.5** (App Router, `proxy.ts`, not `middleware.ts`), **React 19.2**, TypeScript, Tailwind v4, shadcn/ui (base-ui), Recharts, lucide-react |
+| Auth | **NextAuth v5 beta** (`next-auth@5.0.0-beta.32`), Credentials provider checked against Moodle `login/token.php`, JWT sessions |
+| Backend | **Moodle** (headless, REST web services) on `bitnamilegacy/moodle:latest`, Postgres 16, Caddy for TLS; Docker on a VPS |
+| Payments | **Paystack** (KES; M-Pesa and cards), on-site checkout plus webhook |
+| Email | **Gmail SMTP** via nodemailer 11 |
+| Live classes | Jitsi (`meet.jit.si`), with room names derived from the course slug |
+| Rate limits | Upstash Redis REST, with an in-memory fallback |
+| Hosting | Vercel (root directory `frontend`); Moodle on a Docker VPS |
+
+Brand: **KodeClass** (`kodeclass.com`, Moodle at `lms.kodeclass.com`). Older docs and infra examples say "Ezay Tech" or `ezaytech.co.ke`. The `ezay-moodle-*` container names are real; don't rename them.
+
+**Next.js:** this version has breaking changes compared with most training data. Read the relevant guide in `frontend/node_modules/next/dist/docs/` before writing Next code (see [frontend/AGENTS.md](frontend/AGENTS.md)).
+
+## Repo layout
+
+```
+frontend/              Next.js app (everything user-facing)
+  app/                 routes: public pages, /courses, /learn/[slug], /live/[slug], /dashboard/{student,instructor,admin}, /api/*
+  components/          UI (components/ui = shadcn, components/dashboard = charts/sidebars)
+  lib/moodle/          server-only Moodle client, auth, catalog mapper, file-URL helper, HTML sanitizer
+  lib/                 payments, paystack, pricing, tiers, email, rate-limit, safe-redirect, roles, verify-token, live
+  proxy.ts             route protection + role locks (edge-safe; uses lib/auth.config.ts)
+infra/moodle/          docker-compose (dev + prod), Caddyfile, setup/seed/rotate scripts
+scripts/               secret-scan.sh (+ self-test)
+.githooks/             pre-commit / pre-push secret scanning
+docs/                  course setup guide; archive/ = old plans
+```
+
+## How it works
+
+- **Login:** `lib/moodle/auth.ts` posts the credentials to Moodle `login/token.php`. On success it loads the user with the service token and resolves their role (`student` | `instructor` | `admin`). The per-user token is currently discarded. Login is refused while the `emailverified` profile field is `'0'` (signup sets it that way). Users created directly in Moodle, without the field, can log in. Each role's home page is in `lib/roles.ts`, and `/dashboard` redirects there.
+- **Data:** every Moodle call goes through `lib/moodle/client.ts` (`server-only`), using the single `MOODLE_TOKEN` for the "Dashboard API" (`dashboard_api`) service. Don't keep a second copy of Moodle data anywhere else.
+- **Catalog:** comes from Moodle courses. A course's level comes from its Moodle category (Beginner, Intermediate or Advanced); see `lib/moodle/catalog.ts`. Placeholder instructor and metadata are in `lib/course-metadata.ts`.
+- **Pricing:** a JSON blob in the hidden `pricing_config` profile field on Moodle user id 2. Admins edit it at `/dashboard/admin/pricing`. Read it with `getPricing()`, and use `coursePrice`, `tierPrice` and `isFree` from `lib/pricing.ts`.
+- **Payments:**
+  - `POST /api/payments/initialize` starts a Paystack transaction.
+  - Paystack calls `/api/webhooks/paystack`, which checks the HMAC signature in constant time, and redirects the buyer to `/payment/callback`.
+  - Both of those call `fulfillPayment()`, which checks the amount and currency against the server-side price and then enrols the buyer through `enrol_manual_enrol_users`. It is idempotent.
+- **Signup and verification:** `/api/auth/register` creates the Moodle user, then emails a 24h JWT link (`lib/verify-token.ts`). `/verify` sets `emailverified`. Forgot and reset password follow the same pattern.
+- **Course player:** `/learn/[slug]` renders `core_course_get_contents` with `lib/moodle/html.ts` (sanitize and rewrite). Files are served through `/api/course-file` and `/api/course-image`, which add the token server-side using `toTokenFileUrl()`.
+
+## Conventions and security rules
+
+- Never send `MOODLE_TOKEN` or Moodle URLs that carry a token to the browser. Build file URLs only with `toTokenFileUrl()`, which checks the origin, path and file area.
+- Use redirect targets from users only after passing them through `safeRedirectPath()`. Build absolute links (in emails and payment callbacks) with `siteOrigin()` from `lib/site-url.ts`.
+- Every public form or API route gets a `rateLimit()` (`lib/rate-limit.ts`), and its inputs get length limits.
+- Escape user values in email HTML with the helpers in `lib/email.ts`.
+- Moodle email matching is case-sensitive, so never lowercase emails before Moodle lookups.
+- Money is in KES. Paystack amounts are in the smallest unit (×100).
+- **Secrets:** the hooks in `.githooks/` block secrets on every commit and push (`npm install` enables them via `prepare`). Never bypass them with `--no-verify`. If you get a false positive, use an inline `secret-scan:allow` marker or `.secretscanignore`.
+- Branch off `main` for changes. Use conventional commit messages (`fix(scope): …`, `feat(scope): …`, `chore(…)`, `docs(…)`).
+
+## Commands (run in `frontend/` unless noted)
+
+```bash
+npm install                 # also enables the git hooks
+npm run dev                 # http://localhost:3000 (needs .env.local; see .env.example)
+npx tsc --noEmit            # typecheck
+npm run lint
+npm run build
+npm run secret-scan         # scan all tracked files
+bash ../scripts/secret-scan.test.sh   # scanner self-test (~90s on Windows)
+```
+
+Local Moodle: `cd infra/moodle && docker compose up -d && ./setup-webservices.sh`. See [infra/moodle/README.md](infra/moodle/README.md).
+
+There are no automated tests or CI yet; that is on the roadmap in PROJECT_STATUS.md.

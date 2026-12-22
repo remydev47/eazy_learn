@@ -4,7 +4,7 @@
 # renews a Let's Encrypt certificate for this hostname — no certbot needed.
 #
 # Requirements for the cert to issue:
-#   - {$MOODLE_HOST} (e.g. lms.ezaytech.co.ke) must resolve via DNS to this server
+#   - {$MOODLE_HOST} (e.g. lms.kodeclass.com) must resolve via DNS to this server
 #   - ports 80 and 443 must be open to the internet
 
 {

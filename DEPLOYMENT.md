@@ -1,8 +1,8 @@
-# Ezay Tech LMS — Production Deployment Runbook
+# KodeClass LMS — Production Deployment Runbook
 
-> **Architecture:** Next.js frontend on **Vercel** (free) + Moodle backend on a **cheap Docker VPS** (~$5–12/mo). The two talk over HTTPS via Moodle's web-service API.
+> **Architecture:** Next.js frontend on **Vercel** (Pro: the free Hobby plan is for non-commercial use only) + Moodle backend on a **Docker VPS** (~$5–12/mo). The two talk over HTTPS via Moodle's web-service API.
 >
-> Total fixed cost: **~$6–13/month** + domain (~$1/mo amortized).
+> Total fixed cost: **~$26–33/month** (Vercel Pro $20 + VPS) + domain (~$1/mo amortized).
 
 This runbook is copy-and-run. All the config files it references already live in
 [`infra/moodle/`](infra/moodle/).
@@ -13,14 +13,16 @@ This runbook is copy-and-run. All the config files it references already live in
 
 | What | Where to get it | Needed for |
 |---|---|---|
-| A VPS (Ubuntu 22.04) | Contabo VPS S (~$5), DigitalOcean ($6–12), Hetzner CX22 (~€4), or AWS Lightsail | Moodle backend |
+| A VPS (Ubuntu 24.04 LTS) | Contabo VPS S (~$5), DigitalOcean ($6–12), Hetzner CX22 (~€4), or AWS Lightsail | Moodle backend |
 | A domain | Truehost / Safaricom (`.co.ke`), or any registrar | Both |
-| A Vercel account | <https://vercel.com> (free, sign in with GitHub) | Frontend |
+| A Vercel account | <https://vercel.com>, **Pro** plan for a commercial site | Frontend |
+| A Paystack account | <https://paystack.com>: test keys at once, live keys after business verification | Payments |
+| A Gmail / Google Workspace account with an app password | Google Account → Security → 2-Step Verification → App passwords | Signup, reset and contact emails |
 | GitHub repo access | Already done — `remydev47/eazy_learn` | Frontend |
 
 Pick **one** subdomain scheme up front, e.g.:
-- `ezaytech.co.ke` and `www.ezaytech.co.ke` → **Vercel** (frontend)
-- `lms.ezaytech.co.ke` → **VPS** (Moodle)
+- `kodeclass.com` and `www.kodeclass.com` → **Vercel** (frontend)
+- `lms.kodeclass.com` → **VPS** (Moodle)
 
 ---
 
@@ -56,14 +58,14 @@ cd /opt/moodle
 cp .env.prod.example .env
 nano .env        # replace every <...> with a real value
 ```
-Generate strong values with `openssl rand -base64 24`. Set `MOODLE_HOST=lms.ezaytech.co.ke`.
+Generate strong values with `openssl rand -base64 24`. Set `MOODLE_HOST=lms.kodeclass.com`.
 
 ### 1.5 Point DNS at the server
 At your registrar, add an **A record**:
 ```
-lms.ezaytech.co.ke   →   <server-ip>
+lms.kodeclass.com   →   <server-ip>
 ```
-Wait for it to resolve (`dig +short lms.ezaytech.co.ke` should return the IP) **before** the next step — Caddy needs it to issue the TLS cert.
+Wait for it to resolve (`dig +short lms.kodeclass.com` should return the IP) **before** the next step — Caddy needs it to issue the TLS cert.
 
 ### 1.6 Bring up the stack
 ```bash
@@ -86,10 +88,10 @@ Copy the token it prints — that's your **production `MOODLE_TOKEN`** for Verce
 
 ### 1.8 Verify the backend
 ```bash
-curl -s "https://lms.ezaytech.co.ke/webservice/rest/server.php?wstoken=<TOKEN>&wsfunction=core_webservice_get_site_info&moodlewsrestformat=json"
+curl -s "https://lms.kodeclass.com/webservice/rest/server.php?wstoken=<TOKEN>&wsfunction=core_webservice_get_site_info&moodlewsrestformat=json"
 ```
-You should get JSON with `"sitename":"Ezay Tech LMS"`. Also open
-`https://lms.ezaytech.co.ke/login/` in a browser — valid padlock, Moodle login page.
+You should get JSON with your `sitename` and `"functions"` listing the Dashboard API calls. Also open
+`https://lms.kodeclass.com/login/` in a browser — valid padlock, Moodle login page.
 
 ---
 
@@ -105,17 +107,19 @@ In the Vercel project → **Settings → Environment Variables**, add (Productio
 
 | Key | Value |
 |---|---|
-| `MOODLE_URL` | `https://lms.ezaytech.co.ke` |
-| `NEXT_PUBLIC_MOODLE_URL` | `https://lms.ezaytech.co.ke` |
+| `MOODLE_URL` | `https://lms.kodeclass.com` |
+| `NEXT_PUBLIC_MOODLE_URL` | `https://lms.kodeclass.com` |
 | `MOODLE_TOKEN` | *(production token from step 1.7)* |
 | `MOODLE_AUTH_SERVICE` | `moodle_mobile_app` |
 | `AUTH_SECRET` | *(generate fresh: `openssl rand -base64 32`)* |
-| `AUTH_URL` | `https://ezaytech.co.ke` |
+| `AUTH_URL` | `https://kodeclass.com` |
 | `AUTH_TRUST_HOST` | `true` |
 | `PAYSTACK_SECRET_KEY` | *(Paystack dashboard → Settings → API keys)* |
 | `GMAIL_USER` / `GMAIL_APP_PASSWORD` | *(the account that sends verification, reset and contact emails)* |
-| `CONTACT_EMAIL` | `admin@ezaytech.co.ke` |
+| `CONTACT_EMAIL` | *(inbox that receives contact-form messages)* |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | *(recommended — makes the login/signup/reset/contact rate limits shared across all server instances; without them each instance counts separately)* |
+
+> Every variable, with comments, is in [`frontend/.env.example`](frontend/.env.example). Keep this table and that file in sync.
 
 > `AUTH_URL` is also used to build the links in verification and password-reset
 > emails and the Paystack callback, so it must be the real public site URL.
@@ -124,8 +128,14 @@ In the Vercel project → **Settings → Environment Variables**, add (Productio
 
 ### 2.3 Deploy + attach the domain
 1. Click **Deploy**. The build is decoupled from Moodle (ISR + graceful fallback), so it succeeds even if Moodle is briefly unreachable.
-2. Project → **Settings → Domains** → add `ezaytech.co.ke` and `www.ezaytech.co.ke`.
+2. Project → **Settings → Domains** → add `kodeclass.com` and `www.kodeclass.com`.
 3. Vercel shows the exact DNS records to add at your registrar (an A record for the apex and/or a CNAME for `www`). Add them. SSL is automatic.
+
+### 2.4 Point Paystack at the site
+In the Paystack dashboard → **Settings → API Keys & Webhooks**, set the webhook URL to
+`https://kodeclass.com/api/webhooks/paystack`. The webhook is the reliable backstop that enrols a buyer
+even if they close the tab before the browser returns to `/payment/callback`. Do this in test mode first,
+then again for live mode (each mode has its own keys and webhook URL).
 
 ---
 
@@ -133,25 +143,28 @@ In the Vercel project → **Settings → Environment Variables**, add (Productio
 
 ```bash
 # Frontend up
-curl -s -o /dev/null -w "%{http_code}\n" https://ezaytech.co.ke            # 200
-curl -s -o /dev/null -w "%{http_code}\n" https://ezaytech.co.ke/courses    # 200
+curl -s -o /dev/null -w "%{http_code}\n" https://kodeclass.com            # 200
+curl -s -o /dev/null -w "%{http_code}\n" https://kodeclass.com/courses    # 200
 # Login flow (in a browser): sign in as admin → lands on /dashboard/admin
 ```
 - Catalog shows the live courses.
-- Course detail "Enroll"/"Resume" links now point at `https://lms.ezaytech.co.ke` (real, not localhost).
-- Contact form sends mail (once Resend is wired).
+- Course detail pages show live prices; the Buy / Enrol button opens Paystack checkout (or enrols directly for free courses).
+- An enrolled learner can open the course at `/learn/<slug>` and files load.
+- Contact form delivers to `CONTACT_EMAIL`; signup sends a verification email.
+- A Paystack **test-mode** purchase enrols the buyer (check the course appears on `/dashboard/student`).
 
 ---
 
 ## Part 4 — Before you call it "launched"
 
-These are tracked in [`PROJECT_STATUS.md`](PROJECT_STATUS.md); the deploy-blocking ones:
+The full list and current state are in [`PROJECT_STATUS.md`](PROJECT_STATUS.md). The deploy-related ones:
 
-- [ ] **Remove the demo-credentials block** from `frontend/app/login/page.tsx`.
-- [ ] **Rotate** the local-dev Moodle token (the production one from 1.7 is separate — good).
-- [ ] Confirm the real **logo / brand palette / wordmark** (`EazyTech` vs `Ezay Tech`).
-- [ ] **Payments (Paystack)** — M-Pesa + cards via Paystack; separate build. Test mode works now; live mode gated on business registration + Kenyan bank account.
-- [ ] Set up **backups** for `/opt/moodle` volumes (see below).
+- [ ] **Rotate `MOODLE_TOKEN`** after deploying the Phase 0 fixes (`rotate-token.sh`, see Ongoing operations below). The old dev token is in git history.
+- [ ] **Vercel Pro**: required for a commercial site.
+- [ ] **Upstash Redis** env vars set, so rate limits are shared across instances.
+- [ ] **Paystack live mode**: live secret key in Vercel and the live webhook URL set (step 2.4).
+- [ ] **GitHub secret scanning + push protection** on for the repo (see `.githooks/README.md`).
+- [ ] **Backups** for the `/opt/moodle` volumes automated and copied off the server (see below).
 
 ---
 
@@ -175,10 +188,12 @@ Automate the two backups with a daily cron and copy them off-box (e.g. to object
 
 | Item | Monthly |
 |---|---|
-| VPS (Contabo S / Hetzner CX22) | ~$5 |
-| Vercel (frontend) | $0 |
+| VPS (Contabo S / Hetzner CX22 / DigitalOcean) | ~$5–12 |
+| Vercel Pro (frontend, 1 seat) | $20 |
 | Domain (amortized) | ~$1 |
-| Resend email (free tier) | $0 |
-| **Total** | **~$6** |
+| Email (Gmail SMTP; Google Workspace if on your own domain) | $0–7 |
+| Upstash Redis (free tier covers this traffic) | $0 |
+| Paystack | per-transaction fee only |
+| **Total** | **~$26–40** |
 
 Optional later: object storage for recordings (~$5–10), managed Postgres, custom Moodle theme.

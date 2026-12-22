@@ -1,19 +1,26 @@
 # Moodle Backend — Docker Setup
 
-Runs Moodle 4.3 LTS + PostgreSQL 16 as the headless backend for the Next.js frontend.
+Runs Moodle (`bitnamilegacy/moodle:latest`, a frozen 5.0 build that no longer gets security patches; the move to Moodle 5.3 LTS is in Phase 1 of [PROJECT_STATUS.md](../../PROJECT_STATUS.md)) and PostgreSQL 16 as the headless backend for the Next.js frontend.
 
-The same `docker-compose.yml` works on your laptop and on a production server (Contabo, DigitalOcean, etc.) — only the env vars change.
+| File | Use |
+|---|---|
+| `docker-compose.yml` + `.env.example` | Local development (Moodle on <http://localhost:8080>) |
+| `docker-compose.prod.yml` + `.env.prod.example` + `Caddyfile` | Production: Moodle behind Caddy with automatic Let's Encrypt HTTPS |
+| `setup-webservices.sh` | One-shot, idempotent web-service setup; prints the token |
+| `rotate-token.sh` | Issue a new token / revoke old ones |
+| `create-test-users.sh`, `seed-full-catalog.sh`, `seed-demo-data.sh` | Local test users and demo courses (don't run in production) |
 
 ---
 
 ## Local development (laptop)
 
 ### 1. Start Docker Desktop
-The Docker daemon must be running. On macOS: open the Docker Desktop app.
+The Docker daemon must be running (open the Docker Desktop app on macOS or Windows). On Windows, run the `.sh` scripts from Git Bash or WSL.
 
 ### 2. Bring the stack up
 ```bash
 cd infra/moodle
+cp .env.example .env    # set the passwords (never commit .env)
 docker compose up -d
 ```
 
@@ -47,7 +54,12 @@ Check the token against Moodle directly (from `infra/moodle/`):
 ```bash
 curl "http://localhost:8080/webservice/rest/server.php?wstoken=$(cat .token)&wsfunction=core_webservice_get_site_info&moodlewsrestformat=json"
 ```
-You should get JSON with `"sitename"`. Then start the frontend (`cd ../../frontend && npm run dev`)
+You should get JSON with `"sitename"`. Optionally add test data:
+```bash
+./create-test-users.sh     # admin, teacher and student test accounts (see the script header)
+./seed-full-catalog.sh     # demo courses in Beginner / Intermediate / Advanced categories
+```
+Then start the frontend (`cd ../../frontend && npm run dev`)
 and open <http://localhost:3000/courses> — the catalog should list the seeded courses.
 
 If you get `invalidtoken` or an `exception`, check `docker compose logs moodle`.
@@ -73,86 +85,22 @@ If you get `invalidtoken` or an `exception`, check `docker compose logs moodle`.
 
 ---
 
-## Production deployment (Contabo / DigitalOcean / any VPS)
+## Production deployment
 
-The same compose file works on a server. Steps:
+Follow **[DEPLOYMENT.md](../../DEPLOYMENT.md), Part 1**: the full step-by-step runbook. In short:
 
-### 1. Provision a VPS
-- **Contabo VPS S** — ~$7/mo, 4 CPU, 8 GB RAM, 200 GB SSD (recommended for budget)
-- **DigitalOcean** — $12/mo, 1 CPU, 2 GB RAM
-- Ubuntu 22.04 LTS
+1. Copy this directory to the server (`/opt/moodle`), then `cp .env.prod.example .env` and fill in every `<...>` with strong values.
+2. Point an A record for `MOODLE_HOST` (e.g. `lms.kodeclass.com`) at the server and wait until it resolves.
+3. `docker compose -f docker-compose.prod.yml up -d`. Caddy gets the certificate automatically once DNS resolves and ports 80/443 are open.
+4. `./setup-webservices.sh`, then put the printed token in Vercel as `MOODLE_TOKEN`.
 
-### 2. Install Docker on the server
-```bash
-curl -fsSL https://get.docker.com | sh
-sudo usermod -aG docker $USER  # log out + back in
-```
-
-### 3. Copy this directory to the server
-```bash
-# from your laptop
-scp -r infra/moodle root@<server-ip>:/opt/
-```
-
-### 4. Set production env vars
-On the server, edit `/opt/moodle/.env`:
-```
-POSTGRES_PASSWORD=<generate strong password>
-MOODLE_ADMIN_PASSWORD=<generate strong password>
-MOODLE_ADMIN_EMAIL=admin@<your-domain>
-MOODLE_HOST=lms.ezaytech.com   # or whatever domain you point at this server
-MOODLE_HTTP_PORT=80
-MOODLE_HTTPS_PORT=443
-```
-
-### 5. Point DNS
-Add an A record: `lms.ezaytech.com` → `<server-ip>`
-
-### 6. Bring it up
-```bash
-cd /opt/moodle
-docker compose up -d
-# wait ~3 minutes
-./setup-webservices.sh
-```
-
-### 7. Add SSL (Let's Encrypt)
-For production, put **Caddy** or **Nginx + certbot** in front of Moodle on ports 80/443.
-Easiest option — add this Caddy service to `docker-compose.yml`:
-```yaml
-caddy:
-  image: caddy:2-alpine
-  restart: unless-stopped
-  ports:
-    - "80:80"
-    - "443:443"
-  volumes:
-    - ./Caddyfile:/etc/caddy/Caddyfile
-    - caddy_data:/data
-  networks:
-    - moodlenet
-```
-And a minimal `Caddyfile`:
-```
-lms.ezaytech.com {
-    reverse_proxy moodle:8080
-}
-```
-Then change Moodle's port mapping so it's no longer exposed directly, and Caddy auto-fetches a Let's Encrypt cert.
-
-### 8. Point the frontend at production Moodle
-In Vercel's project settings → Environment Variables:
-```
-MOODLE_URL=https://lms.ezaytech.com
-NEXT_PUBLIC_MOODLE_URL=https://lms.ezaytech.com
-MOODLE_TOKEN=<production token from setup-webservices.sh>
-```
+Caddy must send the *internal* host upstream (`header_up Host {upstream_hostport}` in `Caddyfile`). Otherwise Moodle in reverse-proxy mode fails with `reverseproxyabused`.
 
 ---
 
 ## What the setup script does
 
-`setup-webservices.sh` performs the manual steps documented in [CLAUDE.md §5](../../CLAUDE.md) automatically:
+`setup-webservices.sh` does the Moodle admin-UI setup automatically (the function list is also in [client-requirements.md §2](../../client-requirements.md)):
 
 1. Enables web services (`enablewebservices=1`)
 2. Enables the REST protocol (`webserviceprotocols=rest`)
@@ -160,7 +108,8 @@ MOODLE_TOKEN=<production token from setup-webservices.sh>
 4. Attaches the 17 functions `frontend/lib/moodle/client.ts` calls
 5. Turns on `extendedusernamechars` (signup uses the email address as the username)
 6. Creates the hidden custom profile fields the frontend depends on: `emailverified`
-   (login is blocked until it's `1`) and `pricing_config` (Admin → Pricing is stored here)
+   (signup sets it to `0` and login is refused until the emailed link sets it to `1`; users without
+   a value can log in) and `pricing_config` (Admin → Pricing is stored here)
 7. Generates a permanent token for the admin user against that service
 8. Writes the token to `.token` and prints it
 

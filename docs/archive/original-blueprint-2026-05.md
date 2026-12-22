@@ -1,3 +1,5 @@
+> **Archived — historical only.** This describes the May 2026 plan, not the current code. Current docs: [CLAUDE.md](../../CLAUDE.md) and [PROJECT_STATUS.md](../../PROJECT_STATUS.md).
+
 # CLAUDE.md — Ezay Tech LMS MVP (Custom Dashboards)
 > Next.js Custom Dashboards + Moodle Backend
 

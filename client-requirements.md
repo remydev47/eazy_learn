@@ -1,61 +1,44 @@
-# EazyTech LMS — Client Information Requirements
-> For the developer to complete Moodle API wiring and backend setup.  
-> Please fill in every item marked **[REQUIRED]** before the integration sprint begins.  
-> Items marked **[OPTIONAL]** are needed only for specific features.
+# KodeClass LMS — Client Information Requirements (technical)
+> What the developer needs from a client to set up, or move, this platform: accounts, keys, content and decisions.
+> Plain-language version for non-technical clients: [CLIENT_REQUIREMENTS.md](CLIENT_REQUIREMENTS.md).
+> Items marked **[REQUIRED]** are needed before launch. Items marked **[OPTIONAL]** are needed only for specific features.
+>
+> Rule of thumb: the **client owns every account** (hosting, domain, payments, email) and invites the developer. Accounts, data and keys from a previous client are never reused.
 
 ---
 
-## 1. Moodle Server Access
+## 1. Moodle Server
 
-These credentials allow the Next.js frontend to talk to your Moodle instance.
+The developer builds Moodle with the Docker stack in `infra/moodle/` (Moodle, Postgres and Caddy with automatic HTTPS). The client provides the server, not a Moodle install.
 
 | Item | Value | Notes |
 |---|---|---|
-| Moodle site URL | **[REQUIRED]** e.g. `https://lms.ezaytech.com` | Must be HTTPS in production |
-| Moodle Web Service token | **[REQUIRED]** Generate in Site Admin → Web Services → Manage Tokens | 32-character alphanumeric string |
-| Admin username | **[REQUIRED]** | For generating the token and configuring services |
-| Admin password | **[REQUIRED]** | Shared once — can be rotated after integration |
-| Server IP / SSH access | **[REQUIRED]** | For deploying and configuring the DigitalOcean droplet |
+| VPS / hosting account | **[REQUIRED]** | Client-owned account; invite the developer or add the developer's SSH public key. Ubuntu 24.04 LTS, 2–4 GB RAM |
+| LMS hostname | **[REQUIRED]** e.g. `lms.<domain>` | DNS A record → the VPS IP |
+| Moodle admin email | **[REQUIRED]** | A real, monitored inbox. Let's Encrypt expiry notices also go here |
+| Existing Moodle site? | **[OPTIONAL]** | If the client already runs Moodle: its URL plus an admin account, so the developer can run `setup-webservices.sh` against it or follow section 2 by hand |
 
-**How to generate the token**:
-1. Login as Admin → Site Administration → Server → Web Services → Manage Tokens
-2. Click "Add" → select the admin user → select the "Dashboard API" external service
-3. Copy the token and share it securely (use a password manager or one-time-secret link)
+The developer generates the Moodle admin password, the database password and the web-service token. The token is printed by `infra/moodle/setup-webservices.sh` and rotated with `rotate-token.sh`. Anything the client needs to keep is handed over through a password manager, never by email.
 
 ---
 
-## 2. Moodle Web Service Functions to Enable
+## 2. Moodle Web Service Functions
 
-Tell your Moodle admin to enable all of the following functions under:  
-**Site Admin → Server → Web Services → External Services → Dashboard API → Add functions**
+`infra/moodle/setup-webservices.sh` does this automatically. It enables REST web services, creates the **"Dashboard API"** (`dashboard_api`) external service, adds the functions below, creates the hidden `emailverified` and `pricing_config` profile fields, and issues the token. The functions only need adding by hand on an existing Moodle where the script can't run: Site administration → Server → Web services → External services → Dashboard API → Functions.
 
-### Student Dashboard
-| Function | Purpose |
-|---|---|
-| `core_enrol_get_users_courses` | Get courses a student is enrolled in |
-| `core_completion_get_activities_completion_status` | Per-activity progress for each course |
-| `mod_assign_get_assignments` | Upcoming assignment deadlines |
-| `gradereport_user_get_grade_items` | Student grades per course |
-| `core_calendar_get_calendar_events` | Upcoming events and deadlines |
-| `core_course_get_courses_by_field` | Fetch course metadata (title, image, instructor) |
+```
+core_webservice_get_site_info         core_user_get_users
+core_enrol_get_users_courses          core_user_get_users_by_field
+core_enrol_get_enrolled_users         core_user_create_users
+enrol_manual_enrol_users              core_user_update_users
+core_completion_get_activities_completion_status
+core_course_get_courses               core_role_assign_roles
+core_course_get_courses_by_field      mod_assign_get_assignments
+core_course_get_contents              gradereport_user_get_grade_items
+core_calendar_get_calendar_events     report_log_get_entries
+```
 
-### Instructor Dashboard
-| Function | Purpose |
-|---|---|
-| `core_enrol_get_enrolled_users` | List all students in each course |
-| `core_rating_get_item_ratings` | Course ratings from students |
-| `report_log_get_entries` | Activity logs for engagement charts |
-| `mod_quiz_get_quizzes_by_courses` | Quiz activity data |
-| `core_course_get_courses_by_field` | Instructor's own courses |
-
-### Admin Console
-| Function | Purpose |
-|---|---|
-| `core_user_get_users` | Full user directory (all roles) |
-| `core_role_assign_roles` | Change a user's role |
-| `core_user_update_users` | Suspend / unsuspend / edit users |
-| `core_course_get_courses` | All platform courses |
-| `core_cohort_get_cohorts` | User groups / cohorts |
+Login also uses Moodle's built-in `moodle_mobile_app` service (`login/token.php`), so mobile web services must be enabled.
 
 ---
 
@@ -70,11 +53,10 @@ So the developer can map static mock data to real courses.
 | Course full name | **[REQUIRED]** | Displayed on cards and detail pages |
 | Course short name | **[REQUIRED]** | Used as slug / URL identifier |
 | Course summary / description | **[REQUIRED]** | 2–4 sentences |
-| Category | **[REQUIRED]** e.g. Technology, Design, Business | Used for filters |
-| Price | **[REQUIRED]** e.g. $79 USD | Must match PayPal/Stripe enrolment plugin price |
+| Category | **[REQUIRED]** Beginner / Intermediate / Advanced (or a sub-category of one) | Sets the course **level** shown on cards and used for pricing |
+| Price | **[REQUIRED]** per level, or "free" | Set by admins at `/dashboard/admin/pricing` (KES); see section 6 |
 | Thumbnail image | **[REQUIRED]** | Minimum 800×500 px, WEBP or JPG preferred |
 | Instructor name | **[REQUIRED]** | Matches a Moodle user account |
-| Skill level | **[REQUIRED]** Beginner / Intermediate / Advanced | Shown as badge on course cards |
 | Duration (hours) | **[REQUIRED]** | Approximate total watch/study time |
 | Course curriculum | **[REQUIRED]** | List of sections → lessons (see template below) |
 | Certificate on completion? | **[REQUIRED]** Yes / No | Requires Moodle certificate plugin |
@@ -100,15 +82,15 @@ Section 2: Core Concepts
 
 ## 4. User Roles
 
-Moodle uses role IDs internally. Confirm which role names map to which dashboard:
+At login the website works out each user's role from Moodle and sends them to that dashboard:
 
-| Dashboard | Moodle Role Name | Role ID (check in Site Admin → Users → Roles) |
-|---|---|---|
-| Student Dashboard | `student` | **[REQUIRED]** |
-| Instructor Dashboard | `editingteacher` | **[REQUIRED]** (may differ if custom roles were created) |
-| Admin Console | `manager` or `admin` | **[REQUIRED]** |
+| Dashboard | How the role is detected in Moodle |
+|---|---|
+| Admin Console | The user is a Moodle **site administrator**. The `manager` role is *not* mapped |
+| Instructor Dashboard | The user holds `editingteacher` or `teacher` in at least one course |
+| Student Dashboard | Everyone else |
 
-**Important**: The Next.js auth system reads the user's role from Moodle after login and redirects accordingly. If you used custom role names in Moodle, share the exact role shortnames.
+**Ask the client:** who should be site administrators and who teaches which course. If they use custom role names, share the exact role shortnames; that needs a code change in `frontend/lib/moodle/auth.ts`.
 
 ---
 
@@ -119,46 +101,41 @@ The login flow is: **user enters credentials → NextAuth sends them to Moodle �
 | Item | Value |
 |---|---|
 | Moodle login endpoint | `{MOODLE_URL}/login/token.php` (automatic, just need the URL) |
-| Service name for token | **[REQUIRED]** e.g. `moodle_mobile_app` (the service the token endpoint uses) |
+| Service name for token | `moodle_mobile_app` (set by the developer; nothing needed from the client) |
 | Allow email login (not just username)? | **[REQUIRED]** Yes / No — requires Moodle setting change |
-| Self-registration enabled? | **[REQUIRED]** Yes / No — affects signup page flow |
-| Email verification required on signup? | **[REQUIRED]** Yes / No |
+| Self-registration | Happens on the website (`/signup` creates the Moodle user), so Moodle's own signup page can stay off |
+| Email verification on signup | Built in and on by default (confirm the client wants it) |
 
 ---
 
-## 6. Payment Gateway
+## 6. Payments (Paystack)
 
-### PayPal (built-in Moodle plugin — recommended for MVP)
-
-| Item | Value |
-|---|---|
-| PayPal Business account email | **[REQUIRED]** |
-| PayPal Sandbox email (for testing) | **[REQUIRED]** |
-| PayPal Sandbox password | **[REQUIRED]** |
-| Currency code | **[REQUIRED]** e.g. `USD`, `GBP`, `EUR` |
-| Platform revenue share % | **[REQUIRED]** e.g. 30% platform / 70% instructor |
-
-### Stripe (for revenue dashboard — optional for MVP)
+Checkout is built on **Paystack**: M-Pesa and cards, in **KES**. The client opens the account in their own business name, because payouts go to their bank account.
 
 | Item | Value |
 |---|---|
-| Stripe publishable key | **[OPTIONAL]** `pk_live_...` |
-| Stripe secret key | **[OPTIONAL]** `sk_live_...` |
-| Stripe webhook secret | **[OPTIONAL]** `whsec_...` — needed for real-time revenue tracking |
-
-> If using PayPal only for MVP, Stripe can be wired in Phase 2. Revenue dashboard will show mock data until one of these is connected.
+| Paystack business account | **[REQUIRED]** Needs the business registration certificate, tax PIN (KRA PIN in Kenya) and a business bank account for settlement |
+| Country and currency | **[REQUIRED]** The code assumes KES. Paystack serves Kenya, Nigeria, Ghana, South Africa and Côte d'Ivoire. Another currency or provider is a code change |
+| Test secret key | **[REQUIRED]** Available as soon as the account exists. Invite the developer to the dashboard rather than sending the key |
+| Live secret key | **[REQUIRED at launch]** After Paystack verifies the business |
+| Webhook URL | The developer sets `https://<domain>/api/webhooks/paystack` in both test and live mode |
+| Prices | **[REQUIRED]** Single-course price and tier (bundle) price per level, plus which courses are free. Admins can change these later at `/dashboard/admin/pricing` |
+| Refund policy | **[REQUIRED]** Refunds are handled by hand in the Paystack dashboard for now |
+| Instructor revenue share % | **[OPTIONAL]** Not built yet (Phase 3) |
 
 ---
 
-## 7. Email (Contact Form & Transactional Emails)
+## 7. Email (verification, password reset, contact form)
+
+Emails are sent through **Gmail SMTP** (nodemailer).
 
 | Item | Value |
 |---|---|
-| Email provider | **[REQUIRED]** Resend (recommended free tier), SendGrid, or SMTP |
-| Resend API key | **[REQUIRED if using Resend]** `re_...` from resend.com/api-keys |
-| From address | **[REQUIRED]** e.g. `no-reply@eazytech.com` — domain must be verified in Resend |
-| Support / contact destination email | **[REQUIRED]** Where contact form submissions are sent |
-| Domain verified in email provider? | **[REQUIRED]** Yes / No — developer can help with DNS records |
+| Sending account | **[REQUIRED]** Google Workspace on the client's domain (recommended; better deliverability) or a Gmail account. It needs 2-Step Verification and an **app password** |
+| From address | That account's address, e.g. `no-reply@<domain>` |
+| Contact-form destination | **[REQUIRED]** Inbox that receives contact-form messages (`CONTACT_EMAIL`) |
+| Support address shown on the site | **[REQUIRED]** Appears on the Privacy, Terms and Help pages |
+| SPF / DKIM / DMARC | The developer adds the DNS records for the sending domain so mail doesn't land in spam |
 
 ---
 
@@ -166,18 +143,17 @@ The login flow is: **user enters credentials → NextAuth sends them to Moodle �
 
 | Item | Value |
 |---|---|
-| Primary domain | **[REQUIRED]** e.g. `ezaytech.com` |
-| LMS subdomain | **[REQUIRED]** e.g. `lms.ezaytech.com` → points to DigitalOcean droplet |
+| Primary domain | **[REQUIRED]** e.g. `kodeclass.com` |
+| LMS subdomain | **[REQUIRED]** e.g. `lms.<domain>` → points to the VPS |
 | Registrar | **[REQUIRED]** e.g. Namecheap, Cloudflare, GoDaddy |
 | Access to DNS panel? | **[REQUIRED]** Developer needs to add A records and CNAME records |
 | Cloudflare proxy? | **[OPTIONAL]** Yes / No — affects SSL setup on Moodle |
 
 **DNS records the developer will add**:
 ```
-A     @          → Vercel IP (for Next.js frontend)
-A     lms        → DigitalOcean droplet IP (for Moodle)
-CNAME www        → cname.vercel-dns.com
-TXT   @          → Resend email verification record
+A / CNAME  @, www   → Vercel (Vercel shows the exact values)
+A          lms      → VPS IP (Moodle)
+TXT / CNAME         → SPF, DKIM, DMARC for the email sender
 ```
 
 ---
@@ -186,12 +162,15 @@ TXT   @          → Resend email verification record
 
 | Asset | Specification | Status |
 |---|---|---|
-| Logo (SVG) | **[REQUIRED]** — for Moodle header | Already provided for Next.js site |
+| Logo (SVG) | **[REQUIRED]** — site header and Moodle | |
 | Logo (PNG, transparent bg) | **[REQUIRED]** for email templates | Min 400px wide |
-| Primary brand colour | `#FF510E` (confirmed) | ✅ |
+| Primary brand colour | **[REQUIRED]** hex code | Current build uses `#1A6EF5` |
 | Secondary colour (if any) | **[OPTIONAL]** | |
 | Favicon `.ico` / `.png` | **[REQUIRED]** 32×32 and 180×180 | |
 | Social share image | **[OPTIONAL]** 1200×630 px OG image | |
+
+| Name / wordmark, tagline, About text | **[REQUIRED]** | Currently "KodeClass" across pages and emails |
+| Contact details | **[REQUIRED]** phone, address, social links | |
 
 ---
 
@@ -219,37 +198,34 @@ The footer already links to these pages. The developer will create the page stru
 
 ---
 
-## 12. Infrastructure Credentials
+## 12. Accounts the Client Owns
 
-To provision the DigitalOcean server on your behalf:
+The client creates each account (or already has it) and invites the developer. If the developer creates an account on the client's behalf, ownership is transferred before launch.
 
-| Item | Value |
-|---|---|
-| DigitalOcean account email | **[REQUIRED]** — or invite developer as team member |
-| Preferred server region | **[REQUIRED]** e.g. `NYC3`, `LON1`, `FRA1` — choose closest to most users |
-| Server size | `s-2vcpu-2gb` ($18/month) recommended for MVP | Developer will confirm |
-| SSH public key | Developer will provide their public key to add to the droplet |
+| Account | Why | Notes |
+|---|---|---|
+| GitHub organisation / repo | **[REQUIRED]** Holds the code; Vercel deploys from it | Developer invited as a collaborator |
+| Vercel team | **[REQUIRED]** Hosts the website | **Pro** plan: Hobby is non-commercial only (~$20/seat/month) |
+| VPS provider | **[REQUIRED]** Runs Moodle | Pick the region closest to most students |
+| Domain registrar / DNS | **[REQUIRED]** | Access, or the developer sends the records to add |
+| Paystack | **[REQUIRED]** | Section 6 |
+| Google Workspace / Gmail | **[REQUIRED]** | Section 7 |
+| Upstash Redis | **[OPTIONAL]** Shared rate limits | Free tier is enough |
+| Cloudflare (Turnstile) | **[OPTIONAL]** CAPTCHA on signup and contact forms | Free |
 
 ---
 
 ## 13. Summary Checklist
 
-Before handing off to the developer, ensure you have:
-
-### Moodle
-- [ ] Moodle installed and reachable at your subdomain
-- [ ] Admin credentials shared securely
-- [ ] Web service token generated and shared
-- [ ] All API functions enabled on the Dashboard API external service
-- [ ] At least 3 courses fully uploaded (videos, curriculum, pricing)
-- [ ] PayPal enrolment plugin configured with your business email
-- [ ] SSL certificate installed (via bncert on DigitalOcean/Bitnami)
+### Hosting & Moodle
+- [ ] VPS account ready; developer invited or SSH key added
+- [ ] LMS subdomain chosen and its A record pointing to the VPS
+- [ ] GitHub and Vercel (Pro) accounts with the developer invited
+- [ ] At least 3 courses' content ready (videos, files, curriculum) and their level/category decided
 
 ### Domain & Email
-- [ ] Domain purchased and DNS panel accessible
-- [ ] LMS subdomain A record pointing to server IP
-- [ ] Resend account created, domain verified, API key provided
-- [ ] Contact destination email confirmed
+- [ ] Domain purchased and DNS access (or a contact who can add records)
+- [ ] Sending email account with an app password; contact and support addresses decided
 
 ### Legal
 - [ ] Privacy Policy text provided
@@ -257,14 +233,12 @@ Before handing off to the developer, ensure you have:
 - [ ] Refund policy decided
 
 ### Payments
-- [ ] PayPal Business account ready with confirmed business email
-- [ ] PayPal Sandbox credentials for testing
-- [ ] Platform revenue share % decided
+- [ ] Paystack business account opened in the client's name; developer invited
+- [ ] Prices per level (single course and tier) and the free courses decided
 
 ### Branding
-- [ ] Logo PNG (transparent background) provided
-- [ ] Favicon provided
-- [ ] Any additional brand assets shared
+- [ ] Logo (SVG + transparent PNG), favicon, brand colour(s), name/tagline
+- [ ] Instructor names, photos and bios
 
 ---
 
@@ -280,5 +254,5 @@ Recommended methods:
 
 ---
 
-*Document version: 1.0 — Created for EazyTech LMS MVP handoff*  
+*Document version: 2.0 — updated 2026-12-22 for the Paystack / Gmail / Docker build (v1.0: May 2026, EazyTech MVP handoff)*  
 *Prepared by: Developer (Brian Rimi) · May 2026*

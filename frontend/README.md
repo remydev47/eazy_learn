@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KodeClass frontend
 
-## Getting Started
+The Next.js 16 app: public site, catalog, checkout, course player and the student, instructor and admin dashboards. All data comes from a headless Moodle backend.
 
-First, run the development server:
+Architecture and conventions: [../CLAUDE.md](../CLAUDE.md). Current status: [../PROJECT_STATUS.md](../PROJECT_STATUS.md). Production deploy: [../DEPLOYMENT.md](../DEPLOYMENT.md).
+
+> This Next.js version has breaking changes compared with older releases. Read the guide in `node_modules/next/dist/docs/` before changing Next code (see [AGENTS.md](AGENTS.md)).
+
+## Prerequisites
+
+- Node.js 22 or newer (developed on Node 26), npm 11
+- A Moodle backend. For local work, use the Docker stack in [../infra/moodle](../infra/moodle/README.md) (needs Docker).
+- Git Bash (Windows) or any POSIX shell, used by the secret-scanning hooks
+
+## Local setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. Start Moodle (first boot takes 3–4 minutes)
+cd infra/moodle
+cp .env.example .env            # set the passwords
+docker compose up -d
+./setup-webservices.sh          # prints MOODLE_TOKEN
+./create-test-users.sh          # optional: admin, teacher, student test users
+./seed-full-catalog.sh          # optional: demo courses
+
+# 2. Configure and run the frontend
+cd ../../frontend
+cp .env.example .env.local      # paste MOODLE_TOKEN; set AUTH_SECRET (openssl rand -base64 32)
+npm install                     # also enables the git hooks (core.hooksPath=.githooks)
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Every environment variable is listed with an explanation in [.env.example](.env.example). Payments need a Paystack **test** secret key. Signup, verification and contact emails need a Gmail account with an app password.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run build` / `npm start` | Production build and serve |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | Typecheck |
+| `npm run secret-scan` | Scan every tracked file for secrets |
 
-## Learn More
+## Security notes
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `lib/moodle/*` is `server-only`. Never import it into a client component, and never send `MOODLE_TOKEN` to the browser.
+- The pre-commit and pre-push hooks block secrets. Don't bypass them; see [../.githooks/README.md](../.githooks/README.md).

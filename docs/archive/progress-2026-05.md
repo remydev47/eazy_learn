@@ -1,3 +1,5 @@
+> **Archived — historical only.** This describes the May 2026 plan, not the current code. Current docs: [CLAUDE.md](../../CLAUDE.md) and [PROJECT_STATUS.md](../../PROJECT_STATUS.md).
+
 # EazyTech LMS — Progress Tracker
 > Last updated: 2026-05-07  
 > Architecture: Next.js custom dashboards + Moodle (headless backend)
