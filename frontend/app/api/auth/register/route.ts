@@ -4,6 +4,7 @@ import { signVerifyToken } from '@/lib/verify-token'
 import { sendVerificationEmail } from '@/lib/email'
 import { rateLimit, clientIp } from '@/lib/rate-limit'
 import { siteOrigin } from '@/lib/site-url'
+import { verifyTurnstile, turnstileFailure } from '@/lib/turnstile'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  let body: { firstname?: string; lastname?: string; email?: string; password?: string }
+  let body: { firstname?: string; lastname?: string; email?: string; password?: string; turnstileToken?: unknown }
   try {
     body = await req.json()
   } catch {
@@ -45,6 +46,13 @@ export async function POST(req: NextRequest) {
   }
   if (password.length < 8 || password.length > 128) {
     return NextResponse.json({ error: 'Password must be 8–128 characters.' }, { status: 400 })
+  }
+
+  // CAPTCHA after the cheap checks, before any Moodle call or email.
+  const captcha = await verifyTurnstile(body.turnstileToken, clientIp(req.headers), 'signup')
+  if (!captcha.ok) {
+    const { status, error } = turnstileFailure(captcha.reason)
+    return NextResponse.json({ error }, { status })
   }
 
   // Reject duplicates up front for a friendly message (Moodle would also reject).

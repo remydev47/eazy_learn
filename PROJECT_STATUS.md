@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-22 (Phase 0 security fixes, branch `fix/phase-0-security`)
+> **Last updated:** 2026-12-22 (Phase 0 code complete: CAPTCHA, email-link secret; branch `fix/phase-0-security`)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -13,7 +13,7 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 - **Admin dashboard:** overview, users, courses, revenue and pricing pages run on live data.
 - **Instructor dashboard:** only the overview page is live.
 
-**Phase 0** (urgent security fixes) is done in code on branch `fix/phase-0-security`, which has been pushed but not yet merged. The rest of Phase 0 is operational: rotating the token on the server, CAPTCHA, and shared rate limits. **Phase 1** (foundation) has not started.
+**Phase 0** (urgent security fixes) is **complete in code** on branch `fix/phase-0-security` (pushed, not yet merged). What remains is operational and needs the owner: merge and deploy, rotate the token on the server, set the Turnstile and Upstash keys in Vercel, and turn on GitHub push protection. **Phase 1** (foundation) has not started.
 
 ---
 
@@ -23,17 +23,17 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 | Area | State |
 |---|---|
 | Home, About, Instructors, Resources, Events, Demos, Privacy, Terms, 404 | Static content (instructors, testimonials, events and demos come from `lib/*.ts`) |
-| Contact | Form sends email via `/api/contact` (rate-limited) |
+| Contact | Form sends email via `/api/contact` (rate-limited, CAPTCHA) |
 | Catalog `/courses`, detail `/courses/[slug]` | **Live** from Moodle; level from the course's category; thumbnails via `/api/course-image` |
 | Pricing `/pricing` | **Live** prices from `pricing_config` (tiers + per-course) |
 
 ### Accounts
 | Area | State |
 |---|---|
-| Signup `/signup` → `/api/auth/register` | **Live.** Creates the Moodle user and emails a verification link (24h JWT) |
+| Signup `/signup` → `/api/auth/register` | **Live.** Creates the Moodle user and emails a verification link (24h JWT). Rate-limited, CAPTCHA |
 | Verify `/verify` | **Live.** Sets `emailverified=1` |
 | Login `/login` | **Live.** Moodle `token.php`, role resolution, safe `callbackUrl`, rate-limited |
-| Forgot / reset password | **Live.** Emailed JWT link, rate-limited |
+| Forgot / reset password | **Live.** Emailed JWT link (1h). Rate-limited, CAPTCHA on the request form |
 | Profile `/profile` | **Live.** Updates the Moodle user |
 
 ### Learning and payments
@@ -76,7 +76,9 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 - [ ] Merge `fix/phase-0-security` → `main` (open the PR on GitHub)
 - [ ] Turn on GitHub secret scanning and push protection for the repo
 - [ ] Set `UPSTASH_REDIS_REST_URL` / `_TOKEN` in Vercel so rate limits are shared across instances
-- [ ] Add CAPTCHA (Cloudflare Turnstile) to signup, forgot-password and contact (needs Cloudflare keys)
+- [x] CAPTCHA (Cloudflare Turnstile) on signup, forgot-password and contact (`lib/turnstile.ts`, `components/Turnstile.tsx`). Fails closed when on; **off until both keys are set**
+- [x] Email-verification and reset links fail closed in production when `AUTH_SECRET` is missing (no more `'dev-secret'` fallback)
+- [ ] Create a Turnstile widget in Cloudflare (domain + `localhost`) and set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Vercel, then redeploy
 
 ---
 
@@ -84,7 +86,7 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 
 ### Phase 1: foundation (2–4 weeks)
 - [ ] **Moodle 5.3 LTS** (security support to Oct 2029). The `bitnamilegacy` image is frozen and unpatched. Build from the official release, pin the Moodle, Postgres and Caddy versions, and rehearse on staging with off-site backups first.
-- [ ] **Per-user Moodle tokens:** keep the learner's `token.php` token in the encrypted session and use it for learner reads and actions. Moodle then enforces enrolment and file access, and progress gets recorded. Keep a least-privilege service account only for provisioning and admin tasks.
+- [ ] **Per-user Moodle tokens:** keep the learner's `token.php` token in the encrypted session and use it for learner reads and actions. Moodle then enforces enrolment and file access, and progress gets recorded. Keep a least-privilege service account only for provisioning and admin tasks. Check that authenticated users have `webservice/rest:use`; Moodle's "Enable web services for mobile devices" setting grants it.
 - [ ] **`local_kodeclass` Moodle plugin:**
   - role lookup in one call;
   - SQL aggregates for the admin stats;
@@ -129,8 +131,6 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 | Root layout calls `auth()` | Every route renders dynamically, so ISR `revalidate` has no effect | Phase 1 rendering |
 | A price change between checkout and payment | The legitimate payment is refused (logged) and needs manual enrolment | Phase 1 orders table |
 | Rate limits use in-memory counters without Upstash | Each serverless instance counts separately | Set the Upstash env vars |
-| `lib/verify-token.ts` falls back to `'dev-secret'` if `AUTH_SECRET` is missing | Email and reset links could be forged if production ever lacks `AUTH_SECRET` (NextAuth would also fail) | Fail closed in production (small fix) |
-| `setup-webservices.sh` doesn't explicitly enable mobile web services (`enablemobilewebservice`) | Login calls `token.php` with `moodle_mobile_app`. This worked on the dev stack, but a fresh install might refuse logins | Check on the next fresh install; add the setting to the script if needed |
 | Moodle image `bitnamilegacy/moodle:latest` | No security patches | Phase 1: Moodle 5.3 LTS |
 | Placeholder instructors and metadata (`lib/course-metadata.ts`, `lib/instructors.ts`); demo names and emails on static dashboard pages | Looks real but isn't | Phases 2–3 |
 | `KES` / `en-KE` hard-coded in about 64 files | Changing currency or country is a code change | Phase 1 brand config |
@@ -149,3 +149,6 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 | 2026-12-22 | Secret-scanner self-test (32 cases); `--all` audit of tracked files | Pass; clean |
 | 2026-12-22 | Pre-commit blocks a staged fake secret; pre-push blocks a range containing `b05d979` | Pass |
 | 2026-12-22 | `setup-webservices.sh`, `rotate-token.sh` | Syntax check only (`bash -n`); **not run against a live Moodle** |
+| 2026-12-22 | Turnstile check: 19 cases, including Cloudflare's real siteverify with its pass/fail/spent test keys, timeouts, 5xx, replay on another form | Pass |
+| 2026-12-22 | Email-link signing: 9 cases (prod without `AUTH_SECRET` refuses; a token forged with the old fallback is rejected) | Pass |
+| 2026-12-22 | Production build + server with test keys: contact, forgot-password and register refuse without a token and pass with one; widget box on all 3 pages | Pass |

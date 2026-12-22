@@ -117,6 +117,7 @@ In the Vercel project → **Settings → Environment Variables**, add (Productio
 | `PAYSTACK_SECRET_KEY` | *(Paystack dashboard → Settings → API keys)* |
 | `GMAIL_USER` / `GMAIL_APP_PASSWORD` | *(the account that sends verification, reset and contact emails)* |
 | `CONTACT_EMAIL` | *(inbox that receives contact-form messages)* |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | *(recommended: Cloudflare → Turnstile → add a widget for your domain. Turns on the CAPTCHA on signup, forgot-password and contact. Off unless both are set. The site key is built into the page, so **redeploy** after changing it)* |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | *(recommended — makes the login/signup/reset/contact rate limits shared across all server instances; without them each instance counts separately)* |
 
 > Every variable, with comments, is in [`frontend/.env.example`](frontend/.env.example). Keep this table and that file in sync.
@@ -162,6 +163,7 @@ The full list and current state are in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 - [ ] **Rotate `MOODLE_TOKEN`** after deploying the Phase 0 fixes (`rotate-token.sh`, see Ongoing operations below). The old dev token is in git history.
 - [ ] **Vercel Pro**: required for a commercial site.
 - [ ] **Upstash Redis** env vars set, so rate limits are shared across instances.
+- [ ] **Turnstile keys** set (both), then redeploy. Check that the widget appears on `/signup` and that a signup still works.
 - [ ] **Paystack live mode**: live secret key in Vercel and the live webhook URL set (step 2.4).
 - [ ] **GitHub secret scanning + push protection** on for the repo (see `.githooks/README.md`).
 - [ ] **Backups** for the `/opt/moodle` volumes automated and copied off the server (see below).

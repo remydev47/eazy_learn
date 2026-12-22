@@ -38,7 +38,7 @@ core_course_get_contents              gradereport_user_get_grade_items
 core_calendar_get_calendar_events     report_log_get_entries
 ```
 
-Login also uses Moodle's built-in `moodle_mobile_app` service (`login/token.php`), so mobile web services must be enabled.
+Login also uses Moodle's built-in `moodle_mobile_app` service (`login/token.php`). The script enables that service too.
 
 ---
 

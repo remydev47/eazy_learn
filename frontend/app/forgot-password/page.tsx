@@ -1,25 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
+import Turnstile, { TURNSTILE_ENABLED, type TurnstileHandle } from "@/components/Turnstile";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
+  const waitingForCaptcha = TURNSTILE_ENABLED && !captcha;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
+    setError(null);
     try {
-      await fetch("/api/auth/forgot-password", {
+      const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, turnstileToken: captcha }),
       });
+      // Only a failed security check is reported; anything else shows the same
+      // confirmation whether or not the account exists (no enumeration).
+      if (res.status === 400 || res.status === 503) {
+        const data = await res.json().catch(() => ({}));
+        if (data?.error) {
+          setError(data.error);
+          turnstile.current?.reset();
+          return;
+        }
+      }
+      setSent(true);
+    } catch {
+      setSent(true);
     } finally {
       setLoading(false);
-      setSent(true); // Always show the same confirmation (no account enumeration).
     }
   }
 
@@ -52,6 +70,9 @@ export default function ForgotPasswordPage() {
             </div>
           ) : (
             <form onSubmit={onSubmit} className="space-y-5">
+              {error && (
+                <div className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">{error}</div>
+              )}
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">Email address</label>
                 <input
@@ -65,12 +86,13 @@ export default function ForgotPasswordPage() {
                   placeholder="you@example.com"
                 />
               </div>
+              <Turnstile ref={turnstile} action="forgot-password" onToken={setCaptcha} />
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || waitingForCaptcha}
                 className="w-full inline-flex items-center justify-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 disabled:opacity-60 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
               >
-                {loading ? "Sending…" : "Send reset link"}
+                {loading ? "Sending…" : waitingForCaptcha ? "Checking you're human…" : "Send reset link"}
               </button>
               <p className="text-center text-xs text-slate-500">
                 Remembered it?{" "}

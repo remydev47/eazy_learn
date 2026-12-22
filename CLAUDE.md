@@ -38,6 +38,7 @@ A learning platform with a custom **Next.js frontend** (marketing site, catalog,
 | Email | **Gmail SMTP** via nodemailer 11 |
 | Live classes | Jitsi (`meet.jit.si`), with room names derived from the course slug |
 | Rate limits | Upstash Redis REST, with an in-memory fallback |
+| CAPTCHA | Cloudflare Turnstile on signup, forgot-password and contact; off until both keys are set |
 | Hosting | Vercel (root directory `frontend`); Moodle on a Docker VPS |
 
 Brand: **KodeClass** (`kodeclass.com`, Moodle at `lms.kodeclass.com`). Older docs and infra examples say "Ezay Tech" or `ezaytech.co.ke`. The `ezay-moodle-*` container names are real; don't rename them.
@@ -51,7 +52,7 @@ frontend/              Next.js app (everything user-facing)
   app/                 routes: public pages, /courses, /learn/[slug], /live/[slug], /dashboard/{student,instructor,admin}, /api/*
   components/          UI (components/ui = shadcn, components/dashboard = charts/sidebars)
   lib/moodle/          server-only Moodle client, auth, catalog mapper, file-URL helper, HTML sanitizer
-  lib/                 payments, paystack, pricing, tiers, email, rate-limit, safe-redirect, roles, verify-token, live
+  lib/                 payments, paystack, pricing, tiers, email, rate-limit, turnstile, safe-redirect, roles, verify-token, live
   proxy.ts             route protection + role locks (edge-safe; uses lib/auth.config.ts)
 infra/moodle/          docker-compose (dev + prod), Caddyfile, setup/seed/rotate scripts
 scripts/               secret-scan.sh (+ self-test)
@@ -76,7 +77,7 @@ docs/                  course setup guide; archive/ = old plans
 
 - Never send `MOODLE_TOKEN` or Moodle URLs that carry a token to the browser. Build file URLs only with `toTokenFileUrl()`, which checks the origin, path and file area.
 - Use redirect targets from users only after passing them through `safeRedirectPath()`. Build absolute links (in emails and payment callbacks) with `siteOrigin()` from `lib/site-url.ts`.
-- Every public form or API route gets a `rateLimit()` (`lib/rate-limit.ts`), and its inputs get length limits.
+- Every public form or API route gets a `rateLimit()` (`lib/rate-limit.ts`), and its inputs get length limits. A form that sends email or creates accounts also gets a CAPTCHA: `<Turnstile>` (`components/Turnstile.tsx`) in the form, `verifyTurnstile()` (`lib/turnstile.ts`) in the route. Check inputs first, then the CAPTCHA, then do the work; reset the widget after every failed submit, because tokens are single-use.
 - Escape user values in email HTML with the helpers in `lib/email.ts`.
 - Moodle email matching is case-sensitive, so never lowercase emails before Moodle lookups.
 - Money is in KES. Paystack amounts are in the smallest unit (×100).

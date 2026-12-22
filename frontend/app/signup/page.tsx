@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
+import Turnstile, { TURNSTILE_ENABLED, type TurnstileHandle } from "@/components/Turnstile";
 
 export default function SignupPage() {
   const [form, setForm] = useState({ firstname: "", lastname: "", email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
+  const waitingForCaptcha = TURNSTILE_ENABLED && !captcha;
 
   function update(field: keyof typeof form) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -23,12 +27,13 @@ export default function SignupPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, turnstileToken: captcha }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Could not create your account.");
         setLoading(false);
+        turnstile.current?.reset(); // tokens are single-use
         return;
       }
       // Account created — they must verify their email before logging in.
@@ -36,6 +41,7 @@ export default function SignupPage() {
     } catch {
       setError("Something went wrong. Please try again.");
       setLoading(false);
+      turnstile.current?.reset();
     }
   }
 
@@ -117,11 +123,12 @@ export default function SignupPage() {
                 placeholder="At least 8 characters"
               />
             </div>
+            <Turnstile ref={turnstile} action="signup" onToken={setCaptcha} />
             <button
-              type="submit" disabled={loading}
+              type="submit" disabled={loading || waitingForCaptcha}
               className="w-full inline-flex items-center justify-center gap-2 bg-[#1A6EF5] hover:bg-blue-600 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors disabled:opacity-60"
             >
-              {loading ? "Creating account…" : "Create account"}
+              {loading ? "Creating account…" : waitingForCaptcha ? "Checking you're human…" : "Create account"}
             </button>
           </form>
 

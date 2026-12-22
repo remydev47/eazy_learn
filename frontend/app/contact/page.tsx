@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Mail, MapPin, Clock, Send, Check } from "lucide-react";
+import Turnstile, { TURNSTILE_ENABLED, type TurnstileHandle } from "@/components/Turnstile";
 
 const contactInfo = [
   { icon: Mail,    label: "Email",    value: "kodetutors@gmail.com", href: "mailto:kodetutors@gmail.com" },
@@ -24,6 +25,10 @@ type Status = "idle" | "loading" | "success" | "error";
 export default function ContactPage() {
   const [form, setForm] = useState({ name: "", email: "", topic: "", message: "" });
   const [status, setStatus] = useState<Status>("idle");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
+  const waitingForCaptcha = TURNSTILE_ENABLED && !captcha;
 
   function set(field: keyof typeof form) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
@@ -33,16 +38,25 @@ export default function ContactPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("loading");
+    setErrorMsg(null);
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, turnstileToken: captcha }),
       });
-      setStatus(res.ok ? "success" : "error");
+      if (res.ok) {
+        setCaptcha(null); // used up; the widget renders fresh for the next message
+        setStatus("success");
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      setErrorMsg(typeof data?.error === "string" ? data.error : null);
+      setStatus("error");
     } catch {
       setStatus("error");
     }
+    turnstile.current?.reset(); // tokens are single-use
   }
 
   return (
@@ -163,16 +177,19 @@ export default function ContactPage() {
                   </div>
                   {status === "error" && (
                     <p className="text-sm text-rose-600 bg-rose-50 rounded-xl px-4 py-3">
-                      Something went wrong. Please try again or email us directly.
+                      {errorMsg ?? "Something went wrong. Please try again or email us directly."}
                     </p>
                   )}
+                  <Turnstile ref={turnstile} action="contact" onToken={setCaptcha} />
                   <button
                     type="submit"
-                    disabled={status === "loading"}
+                    disabled={status === "loading" || waitingForCaptcha}
                     className="w-full h-12 bg-[#1A6EF5] hover:bg-blue-600 disabled:opacity-60 text-white font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors"
                   >
                     {status === "loading" ? (
                       <span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
+                    ) : waitingForCaptcha ? (
+                      "Checking you're human…"
                     ) : (
                       <>
                         <Send className="w-4 h-4" />
