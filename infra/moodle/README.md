@@ -1,6 +1,6 @@
 # Moodle Backend — Docker Setup
 
-Runs Moodle (`bitnamilegacy/moodle:latest`, a frozen 5.0 build that no longer gets security patches; the move to Moodle 5.3 LTS is in Phase 1 of [PROJECT_STATUS.md](../../PROJECT_STATUS.md)) and PostgreSQL 16 as the headless backend for the Next.js frontend.
+Runs Moodle (`bitnamilegacy/moodle:latest`, a frozen 5.0 build that no longer gets security patches; the move to Moodle 5.3 LTS is in Phase 1 of [PROJECT_STATUS.md](../../PROJECT_STATUS.md); 5.3 needs PostgreSQL 17 or later, so the database moves too) and PostgreSQL 16 as the headless backend for the Next.js frontend.
 
 | File | Use |
 |---|---|
@@ -9,6 +9,7 @@ Runs Moodle (`bitnamilegacy/moodle:latest`, a frozen 5.0 build that no longer ge
 | `setup-webservices.sh` | One-shot, idempotent web-service setup; prints the token |
 | `rotate-token.sh` | Issue a new token / revoke old ones |
 | `create-test-users.sh`, `seed-full-catalog.sh`, `seed-demo-data.sh` | Local test users and demo courses (don't run in production) |
+| `lib.sh` | Shared by the scripts above (not run on its own): runs PHP inside the Moodle container; see [Another container or Moodle image](#another-container-or-moodle-image) |
 
 ---
 
@@ -82,6 +83,20 @@ If you get `invalidtoken` or an `exception`, check `docker compose logs moodle`.
 | Shell into the container | `docker exec -it ezay-moodle-app bash` |
 | Run Moodle CLI | `docker exec -u daemon ezay-moodle-app php /opt/bitnami/moodle/admin/cli/<script>.php` |
 | Re-run web service setup | `./setup-webservices.sh` (safe, idempotent) |
+
+### Another container or Moodle image
+
+The scripts reach Moodle through `lib.sh`, which defaults to the Bitnami stack above. To point them elsewhere, for example at a Moodle 5.3 image that keeps its code in another folder, set these when running a script:
+
+| Variable | Default | What it is |
+|---|---|---|
+| `MOODLE_CONTAINER` | `ezay-moodle-app` | Name of the running Moodle container |
+| `MOODLE_ROOT` | `/opt/bitnami/moodle` | Moodle's code folder inside it (the one with `config.php` and `admin/cli/`) |
+| `MOODLE_USER` | `daemon` | User that owns those files (`www-data` on the official PHP images) |
+
+```bash
+MOODLE_CONTAINER=kc-moodle MOODLE_ROOT=/var/www/moodle MOODLE_USER=www-data ./setup-webservices.sh
+```
 
 ---
 

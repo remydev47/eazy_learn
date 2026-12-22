@@ -16,19 +16,18 @@
 
 set -euo pipefail
 
-CONTAINER="${MOODLE_CONTAINER:-ezay-moodle-app}"
 
-if ! docker ps --format '{{.Names}}' | grep -q "^${CONTAINER}$"; then
-  echo "ERROR: container '${CONTAINER}' is not running."
-  exit 1
-fi
+# Runs PHP inside the Moodle container: see lib.sh.
+# shellcheck source=lib.sh
+source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
+moodle_require_running
 
 echo "==> Seeding full 13-course Ezay Tech catalog..."
 
-docker exec -u daemon -i "${CONTAINER}" php <<'PHP'
+moodle_php <<'PHP'
 <?php
 define('CLI_SCRIPT', true);
-require('/opt/bitnami/moodle/config.php');
+require(getenv('MOODLE_ROOT') . '/config.php');
 require_once($CFG->dirroot . '/course/lib.php');
 
 global $DB;

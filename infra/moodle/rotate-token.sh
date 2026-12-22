@@ -14,16 +14,15 @@
 
 set -euo pipefail
 
-CONTAINER="${MOODLE_CONTAINER:-ezay-moodle-app}"
 SERVICE_SHORTNAME="dashboard_api"
 TOKEN_USER="${MOODLE_TOKEN_USER:-admin}"
 TOKEN_FILE="$(cd "$(dirname "$0")" && pwd)/.token"
 MODE="${1:-new}"
 
-if ! docker ps --format '{{.Names}}' | grep -q "^${CONTAINER}$"; then
-  echo "ERROR: container '${CONTAINER}' is not running." >&2
-  exit 1
-fi
+# Runs PHP inside the Moodle container: see lib.sh.
+# shellcheck source=lib.sh
+source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
+moodle_require_running
 
 # Usernames are interpolated into PHP below — allow only safe characters.
 if [[ ! "${TOKEN_USER}" =~ ^[A-Za-z0-9._@-]+$ ]]; then
@@ -33,10 +32,10 @@ fi
 
 case "${MODE}" in
   new)
-    OUTPUT=$(docker exec -u daemon -i "${CONTAINER}" php -d log_errors=0 <<PHP
+    OUTPUT=$(moodle_php -d log_errors=0 <<PHP
 <?php
 define('CLI_SCRIPT', true);
-require('/opt/bitnami/moodle/config.php');
+require(getenv('MOODLE_ROOT') . '/config.php');
 require_once(\$CFG->dirroot . '/webservice/lib.php');
 global \$DB;
 
@@ -88,10 +87,10 @@ EOF
       echo "ERROR: ${TOKEN_FILE} does not contain a valid token." >&2
       exit 1
     fi
-    OUTPUT=$(docker exec -u daemon -i "${CONTAINER}" php -d log_errors=0 <<PHP
+    OUTPUT=$(moodle_php -d log_errors=0 <<PHP
 <?php
 define('CLI_SCRIPT', true);
-require('/opt/bitnami/moodle/config.php');
+require(getenv('MOODLE_ROOT') . '/config.php');
 global \$DB;
 
 \$service = \$DB->get_record('external_services', ['shortname' => '${SERVICE_SHORTNAME}'], '*', MUST_EXIST);

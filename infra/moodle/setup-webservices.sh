@@ -11,7 +11,6 @@
 
 set -euo pipefail
 
-CONTAINER="${MOODLE_CONTAINER:-ezay-moodle-app}"
 SERVICE_NAME="Dashboard API"
 SERVICE_SHORTNAME="dashboard_api"
 TOKEN_FILE="$(cd "$(dirname "$0")" && pwd)/.token"
@@ -37,36 +36,30 @@ FUNCTIONS=(
   enrol_manual_enrol_users
 )
 
-if ! docker ps --format '{{.Names}}' | grep -q "^${CONTAINER}$"; then
-  echo "ERROR: container '${CONTAINER}' is not running."
-  echo "Start the stack first:  cd infra/moodle && docker compose up -d"
-  exit 1
-fi
+# Runs PHP inside the Moodle container: see lib.sh.
+# shellcheck source=lib.sh
+source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
+moodle_require_running
 
-echo "==> Waiting for Moodle to finish bootstrapping inside ${CONTAINER}..."
+echo "==> Waiting for Moodle to finish bootstrapping inside ${MOODLE_CONTAINER}..."
 # Bitnami image takes ~2-3 min on first boot. Poll for the CLI being usable.
 for i in {1..120}; do
-  if docker exec "${CONTAINER}" test -f /opt/bitnami/moodle/admin/cli/cfg.php 2>/dev/null; then
+  if docker exec "${MOODLE_CONTAINER}" test -f "${MOODLE_ROOT}/admin/cli/cfg.php" 2>/dev/null; then
     break
   fi
   sleep 2
 done
 echo "    Moodle CLI is available."
 
-run_cli() {
-  # Run a moodle CLI php script as the `daemon` user that owns /opt/bitnami/moodle
-  docker exec -u daemon "${CONTAINER}" php "$@"
-}
-
 # ── 1. Enable web services + REST protocol ─────────────────────────────────────
 echo "==> Enabling web services and REST protocol..."
-run_cli /opt/bitnami/moodle/admin/cli/cfg.php --name=enablewebservices --set=1
+moodle_cli admin/cli/cfg.php --name=enablewebservices --set=1
 # Enable REST in the active protocols list. cfg.php sets a single value, so
 # we use --component=core and the webserviceprotocols config item.
-run_cli /opt/bitnami/moodle/admin/cli/cfg.php --name=webserviceprotocols --set=rest
+moodle_cli admin/cli/cfg.php --name=webserviceprotocols --set=rest
 # Headless signup (/api/auth/register) uses the email address as the username,
 # which needs '@' and '.' allowed in usernames.
-run_cli /opt/bitnami/moodle/admin/cli/cfg.php --name=extendedusernamechars --set=1
+moodle_cli admin/cli/cfg.php --name=extendedusernamechars --set=1
 
 # ── 1b. Custom profile fields the frontend depends on ──────────────────────────
 #   emailverified  — '0' blocks login until the user clicks the verification link
@@ -74,10 +67,10 @@ run_cli /opt/bitnami/moodle/admin/cli/cfg.php --name=extendedusernamechars --set
 # Hidden (visible=0) and locked, so users can't see or change them in Moodle's UI;
 # the admin web-service token can still read and write them.
 echo "==> Ensuring custom profile fields exist..."
-docker exec -u daemon -i "${CONTAINER}" php -d log_errors=0 <<'PHP'
+moodle_php -d log_errors=0 <<'PHP'
 <?php
 define('CLI_SCRIPT', true);
-require('/opt/bitnami/moodle/config.php');
+require(getenv('MOODLE_ROOT') . '/config.php');
 global $DB;
 
 $catname = 'KodeClass (system)';
@@ -134,10 +127,10 @@ PHP
 # login/token.php credential validation (it's preconfigured to accept any
 # authenticated user; our custom dashboard_api is admin-only).
 echo "==> Enabling moodle_mobile_app service for NextAuth credential validation..."
-docker exec -u daemon -i "${CONTAINER}" php -d log_errors=0 <<'PHP'
+moodle_php -d log_errors=0 <<'PHP'
 <?php
 define('CLI_SCRIPT', true);
-require('/opt/bitnami/moodle/config.php');
+require(getenv('MOODLE_ROOT') . '/config.php');
 global $DB;
 $svc = $DB->get_record('external_services', ['shortname' => 'moodle_mobile_app']);
 if ($svc && !$svc->enabled) {
@@ -161,10 +154,10 @@ FUNCTIONS_PHP="[${FUNCTIONS_PHP%,}]"
 #   - Looks up or creates the external service
 #   - Adds every function (skipping ones already attached)
 #   - Issues a permanent token for the admin user against this service
-SETUP_OUTPUT=$(docker exec -u daemon -i "${CONTAINER}" php -d log_errors=0 <<PHP
+SETUP_OUTPUT=$(moodle_php -d log_errors=0 <<PHP
 <?php
 define('CLI_SCRIPT', true);
-require('/opt/bitnami/moodle/config.php');
+require(getenv('MOODLE_ROOT') . '/config.php');
 require_once(\$CFG->dirroot . '/webservice/lib.php');
 
 global \$DB, \$USER;
