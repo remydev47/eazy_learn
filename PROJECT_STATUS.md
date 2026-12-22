@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user; Phase 2 started: sitemap, robots.txt, page and course metadata, structured data, and the Moodle course thumbnails Next 16 refused; course pages fixed for hidden courses, short names that need encoding, and uploaded images on the dashboards)
+> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user; Phase 2 started: sitemap, robots.txt, page and course metadata, structured data, and the Moodle course thumbnails Next 16 refused; course pages fixed for hidden courses, short names that need encoding, and uploaded images on the dashboards; dead code removed)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -142,7 +142,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 ### Phase 3: instructor and admin
 - [ ] Build out or hide the static instructor sub-pages and the admin analytics, logs and settings pages
 - [ ] Instructor revenue share, course-approval workflow, refunds, user-management actions
-- [ ] Delete dead code: `lib/free-courses.ts`, `components/CourseCatalog.tsx`, the duplicate prices in `lib/tiers.ts`
+- [x] Delete dead code: `lib/free-courses.ts`, `components/CourseCatalog.tsx` and the static course list it used (`lib/courses.ts` keeps only the types), and the unused prices in `lib/tiers.ts` (prices live only in the pricing store)
 
 ---
 
