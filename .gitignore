@@ -3,6 +3,10 @@
 # Personal Claude Code settings: machine-specific, and may contain secrets.
 .claude/settings.local.json
 
+# The owner's private to-do list: kept on this machine, never committed.
+# scripts/secret-scan.sh also blocks it, so even `git add -f` can't commit it.
+OWNER_ACTIONS.md
+
 # Secrets and local env files (examples are fine to commit)
 .env
 .env.*

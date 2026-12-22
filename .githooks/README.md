@@ -26,6 +26,9 @@ git config core.hooksPath .githooks
   private keys, Moodle's `.token`, `.claude/settings.local.json`, `credentials.json`,
   `.netrc` / `.pgpass`, and database or Moodle backups (`backup-*.sql`, `*.dump`,
   `moodledata-*.tgz`).
+- **Private notes**: `OWNER_ACTIONS.md`, the owner's local to-do list, in any letter
+  case. It is also gitignored; the scanner catches it if someone forces it in with
+  `git add -f`. To fix, run `git rm --cached OWNER_ACTIONS.md` (the file stays on disk).
 - **Content**: private keys; Paystack/Stripe secret keys; AWS, GitHub, Google, Slack,
   npm and AI-provider keys; JWTs; Moodle web-service tokens; passwords in URLs; and
   `PASSWORD` / `SECRET` / `TOKEN` / `API_KEY` values written into code or env files.

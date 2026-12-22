@@ -25,6 +25,7 @@ A learning platform with a custom **Next.js frontend** (marketing site, catalog,
 | [docs/KodeClass-Course-Setup-Guide.html](docs/KodeClass-Course-Setup-Guide.html) | Guide for staff setting up courses in Moodle | how category, level, thumbnail, pricing or content display works changes |
 | [client-requirements.md](client-requirements.md), [CLIENT_REQUIREMENTS.md](CLIENT_REQUIREMENTS.md) | What to ask a client for (technical / plain-language) | an integration (payments, email, hosting, auth) changes |
 | [docs/archive/](docs/archive/) | Frozen history | never |
+| `OWNER_ACTIONS.md` (local only) | Tasks only the owner can do (push, dashboards, keys, accounts), handed over in one batch | an owner-only task comes up or is done. **Never commit it:** it is gitignored and the secret scanner blocks it |
 
 ---
 

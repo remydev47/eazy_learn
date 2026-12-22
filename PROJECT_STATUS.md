@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-22 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts)
+> **Last updated:** 2026-12-22 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -13,23 +13,7 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 - **Admin dashboard:** overview, users, courses, revenue and pricing pages run on live data.
 - **Instructor dashboard:** only the overview page is live.
 
-**Phase 0** (urgent security fixes) is **complete in code** on branch `fix/phase-0-security` (pushed, not yet merged). **Phase 1** (foundation) is **in progress** on `feat/phase-1-foundation`, which is built on top of it. Everything that needs the owner is collected in [Owner actions](#owner-actions-do-these-together) below.
-
----
-
-## Owner actions (do these together)
-
-Tasks only the owner can do. They're collected here instead of interrupting the work; do them in one sitting, roughly in this order. Each says what it unblocks. Remove an item once it's done.
-
-| # | Action | Where / how | Unblocks |
-|---|---|---|---|
-| 1 | **Push** `fix/phase-0-security` and `feat/phase-1-foundation`, open the Phase 0 PR and merge it, then deploy | Tell Claude "push", or `git push`; GitHub → Pull requests | Everything below that touches production |
-| 2 | **Rotate the Moodle token** after the Phase 0 deploy | On the VPS: `bash ./rotate-token.sh` → Vercel `MOODLE_TOKEN` → redeploy → `bash ./rotate-token.sh --revoke-old` ([steps](infra/moodle/README.md#rotating-the-web-service-token)) | Closes the leaked dev token (commit `b05d979`) |
-| 3 | **GitHub secret scanning + push protection**, and **require CI before merging** | GitHub repo → Settings → Code security → enable both; Settings → Branches → add a rule for `main` → require status checks "Lint, typecheck, build", "Dependency audit", "Secret scan" (they appear after the first CI run) | Server-side backstop for the local hooks; nothing merges red |
-| 4 | **Upstash Redis** (free tier) | upstash.com → create a Redis database → copy the REST URL and token → Vercel env `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Rate limits shared across all server instances |
-| 5 | **Cloudflare Turnstile** | Cloudflare → Turnstile → Add widget (your domain + `localhost`) → Vercel env `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` → redeploy | Turns the CAPTCHA on |
-| 6 | **Vercel Pro** | Vercel → team Settings → Billing | Commercial use is allowed only on Pro |
-| 7 | **A Moodle to develop against**: install Docker Desktop on this machine (needs WSL 2), or give access to a staging Moodle | docker.com → Docker Desktop for Windows | Phase 1 items marked *needs Moodle* below |
+**Phase 0** (urgent security fixes) is **complete in code** on branch `fix/phase-0-security` (not yet merged; its last 3 commits are not pushed yet). **Phase 1** (foundation) is **in progress** on `feat/phase-1-foundation`, which is built on top of it. Tasks only the owner can do (pushing, dashboards, keys, accounts) are listed in `OWNER_ACTIONS.md` at the repo root. That file stays on the owner's machine: it is gitignored and the secret scanner blocks it, so it is never committed.
 
 ---
 
@@ -73,14 +57,13 @@ Tasks only the owner can do. They're collected here instead of interrupting the 
 | Moodle Docker stack (dev + prod with Caddy TLS) | Done: `infra/moodle/` |
 | `setup-webservices.sh` | Creates the "Dashboard API" service, all 17 functions, the `emailverified` and `pricing_config` profile fields, and the token. **Not yet re-run against a live Moodle since the Phase 0 changes.** |
 | `rotate-token.sh` | Issues a new token; `--revoke-old` removes old ones. **Not yet run live.** |
-| Secret scanning | Pre-commit and pre-push hooks plus `npm run secret-scan` (32-case self-test passes) |
+| Secret scanning | Pre-commit and pre-push hooks plus `npm run secret-scan` (34-case self-test passes) |
 
 ---
 
 ## Phase 0: urgent fixes (done in code)
 
-The remaining Phase 0 steps are owner actions 1–5 above.
-
+The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle token, turn on GitHub secret scanning, and set the Upstash and Turnstile keys.
 
 - [x] Close the admin-token leak in `/api/course-image` and `/api/course-file` (origin, path and file-area check via `toTokenFileUrl`)
 - [x] Check the amount and currency paid before enrolling (`underpaymentReason` in `lib/payments.ts`)
@@ -110,7 +93,7 @@ The remaining Phase 0 steps are owner actions 1–5 above.
 - [ ] Error monitoring (Sentry), off until a DSN is set
 - [ ] Payment receipts by email
 
-**Needs a running Moodle** (owner action 7):
+**Needs a running Moodle** (blocked until there is one to develop against: Docker Desktop on this machine, or a staging Moodle):
 - [ ] **Moodle 5.3 LTS** (security support to Oct 2029). The `bitnamilegacy` image is frozen and unpatched. Build from the official release, pin the Moodle, Postgres and Caddy versions, and rehearse on staging with off-site backups first.
 - [ ] **Per-user Moodle tokens:** keep the learner's `token.php` token in the encrypted session and use it for learner reads and actions. Moodle then enforces enrolment and file access, and progress gets recorded. Keep a least-privilege service account only for provisioning and admin tasks. Check that authenticated users have `webservice/rest:use`; Moodle's "Enable web services for mobile devices" setting grants it.
 - [ ] **`local_kodeclass` Moodle plugin:**
@@ -124,8 +107,8 @@ The remaining Phase 0 steps are owner actions 1–5 above.
 
 **Decisions and platform:**
 - Auth: stay on next-auth beta.32 for now (Auth.js is security-only under Better Auth). Plan the move to Better Auth once the orders DB exists.
-- Vercel Pro and an uptime monitor on Moodle: owner actions.
-- Run Vercel functions in the same region as Moodle: needs the VPS location (owner action, added once the region is known).
+- Vercel Pro and an uptime monitor on Moodle: owner tasks.
+- Run Vercel functions in the same region as Moodle: needs the VPS location from the owner.
 
 ### Phase 2: learner experience
 - [ ] **Course player:** curriculum sidebar with next/previous, resume where you left off, mark lessons complete, a layout that works on phones.
@@ -166,6 +149,7 @@ The remaining Phase 0 steps are owner actions 1–5 above.
 | 2026-12-22 | `tsc --noEmit`; `next build` (placeholder env) | Pass |
 | 2026-12-22 | Security helper tests (origin-bypass URLs, traversal, open redirects): 27 cases | Pass |
 | 2026-12-22 | Secret-scanner self-test (32 cases); `--all` audit of tracked files | Pass; clean |
+| 2026-12-22 | `OWNER_ACTIONS.md` kept out of git: `git check-ignore` matches it; the scanner blocks it on commit and push in any letter case, even after `git add -f` (self-test now 34 cases) | Pass |
 | 2026-12-22 | Pre-commit blocks a staged fake secret; pre-push blocks a range containing `b05d979` | Pass |
 | 2026-12-22 | `setup-webservices.sh`, `rotate-token.sh` | Syntax check only (`bash -n`); **not run against a live Moodle** |
 | 2026-12-22 | Turnstile check: 19 cases, including Cloudflare's real siteverify with its pass/fail/spent test keys, timeouts, 5xx, replay on another form | Pass |

@@ -111,6 +111,14 @@ grep -E "$BLOCK_FILES" "$TMP/paths.kept" | grep -vE "$ALLOW_FILES" | while IFS= 
   printf '  %s  [sensitive file — env file, key, token, credentials or backup]\n' "$f" >> "$TMP/found"
 done
 
+# Private notes that stay on the owner's machine (also gitignored). Matched without
+# regard to case, because Windows and macOS file names aren't case-sensitive.
+PRIVATE_FILES='(^|/)OWNER_ACTIONS\.md$'
+
+grep -iE "$PRIVATE_FILES" "$TMP/paths.kept" | while IFS= read -r f; do
+  printf '  %s  [private notes — local only, never committed]\n' "$f" >> "$TMP/found"
+done
+
 # ── 2. Secrets inside added lines ───────────────────────────────────────────────
 # Each rule: NAME|FLAGS|ERE.  Flags: i = case-insensitive,
 # p = generic rule, so skip obvious placeholders (see PLACEHOLDER below).
@@ -166,13 +174,15 @@ case $MODE in
 esac
 {
   echo
-  echo "secret-scan: $what — possible passwords, keys or tokens:"
+  echo "secret-scan: $what — possible passwords, keys, tokens or private files:"
   echo
   sort -u "$TMP/found"
   echo
   echo "What to do:"
   echo "  - Move the value out of the code: frontend/.env.local (gitignored) locally,"
   echo "    Vercel environment variables or the server's .env in production."
+  echo "  - Private notes (OWNER_ACTIONS.md): unstage with 'git rm --cached <file>';"
+  echo "    the file stays on disk."
   [ "$MODE" = push ] && echo "  - Rewrite the commits that added it (git rebase -i / git commit --amend) before pushing."
   echo "  - If it was ever committed or pushed before, ROTATE it — deleting it from git doesn't un-leak it."
   echo "  - False positive? Add 'secret-scan:allow' in a comment on that line,"

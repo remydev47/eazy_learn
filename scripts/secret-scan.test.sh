@@ -46,6 +46,8 @@ check block "Moodle .token file"         infra/moodle/.token "hello"
 check block "PEM file"                   certs/server.pem "hello"
 check block "local Claude settings"      .claude/settings.local.json "{}"
 check block "database backup"            backup-2026-12-22.sql "select 1;"
+check block "owner's private to-do list" OWNER_ACTIONS.md "1. push the branches"
+check block "...in any letter case"      docs/owner_actions.md "1. push the branches"
 
 # ── must allow ──
 check allow ".env.example placeholders"  infra/.env.example "POSTGRES_PASSWORD=change_me_to_something_strong"
