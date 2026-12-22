@@ -20,8 +20,11 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const user = session?.user;
+  // The session loads in the browser (pages are cached for everyone). Until it
+  // arrives, show neither the account menu nor "Log In", so neither flashes wrongly.
+  const loading = !user && status === "loading";
   const dashboardHref = ROLE_HOME[user?.role ?? "student"] ?? "/dashboard/student";
 
   // Close the account dropdown on outside click.
@@ -105,6 +108,8 @@ export default function Navbar() {
                   </div>
                 )}
               </div>
+            ) : loading ? (
+              <span aria-hidden="true" className="block w-[196px] h-10 rounded-lg bg-slate-100 animate-pulse" />
             ) : (
               <>
                 <Link
@@ -174,7 +179,7 @@ export default function Navbar() {
                   Sign out
                 </button>
               </div>
-            ) : (
+            ) : loading ? null : (
               <div className="flex gap-3 pt-3 border-t border-slate-100 mt-2">
                 <Link href="/login" onClick={() => setOpen(false)} className="text-sm text-slate-700 font-medium py-2">
                   Log In

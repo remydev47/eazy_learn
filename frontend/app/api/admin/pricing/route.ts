@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { auth } from '@/lib/auth'
-import { getPricing, savePricing, DEFAULT_PRICING, type PricingConfig } from '@/lib/pricing'
+import { getPricing, savePricing, DEFAULT_PRICING, PRICING_TAG, type PricingConfig } from '@/lib/pricing'
 import type { Level } from '@/lib/courses'
 
 export const dynamic = 'force-dynamic'
@@ -47,6 +48,9 @@ export async function POST(req: NextRequest) {
 
   try {
     await savePricing(config)
+    // Expire at once (no stale window): checkout, the editor and the cached pages that
+    // show prices must all read the new prices on their next request.
+    revalidateTag(PRICING_TAG, { expire: 0 })
     return NextResponse.json({ ok: true, config })
   } catch (err) {
     console.error('[admin/pricing] save failed:', err)

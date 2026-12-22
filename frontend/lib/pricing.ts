@@ -8,6 +8,9 @@ import { isBuildPhase } from './build-phase'
 // the field is still empty (a fresh install), or during a build when Moodle is down.
 const STORE_USER_ID = 2 // Moodle admin user holds the site pricing config
 const FIELD = 'pricing_config'
+/** Cache tag on the pricing read. Saving prices expires it, which also expires every
+ *  cached page that shows a price (catalog, pricing, home). */
+export const PRICING_TAG = 'pricing'
 
 export interface PricingConfig {
   perCourse: Record<Level, number>
@@ -40,7 +43,7 @@ function merge(raw: Partial<PricingConfig> | null): PricingConfig {
 export async function getPricing(): Promise<PricingConfig> {
   let raw: string | undefined
   try {
-    const users = await moodleAPI.getUsersByField('id', [String(STORE_USER_ID)], { revalidate: 30 })
+    const users = await moodleAPI.getUsersByField('id', [String(STORE_USER_ID)], { revalidate: 30, tags: [PRICING_TAG] })
     raw = users[0]?.customfields?.find((f) => f.type === FIELD || f.shortname === FIELD)?.value
   } catch (err) {
     if (!isBuildPhase()) throw err

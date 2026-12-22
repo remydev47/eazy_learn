@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-22 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages)
+> **Last updated:** 2026-12-22 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -24,8 +24,8 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 |---|---|
 | Home, About, Instructors, Resources, Events, Demos, Privacy, Terms, 404 | Static content (instructors, testimonials, events and demos come from `lib/*.ts`) |
 | Contact | Form sends email via `/api/contact` (rate-limited, CAPTCHA) |
-| Catalog `/courses`, detail `/courses/[slug]` | **Live** from Moodle; level from the course's category; thumbnails via `/api/course-image` |
-| Pricing `/pricing` | **Live** prices from `pricing_config` (tiers + per-course) |
+| Catalog `/courses`, detail `/courses/[slug]` | **Live** from Moodle; level from the course's category; thumbnails via `/api/course-image`. Cached (ISR), refreshed every 30s |
+| Pricing `/pricing` | **Live** prices from `pricing_config` (tiers + per-course). Cached (ISR) for 30s; saving prices expires the cache at once |
 
 ### Accounts
 | Area | State |
@@ -91,7 +91,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 - [x] No prices or catalog from fallbacks at runtime. Before this, a Moodle outage made checkout charge the **default** prices, `/api/enroll/free` grant courses from the default free list, the admin pricing editor load (and could save) the defaults, and a missing course look like a 404. Reads now throw at runtime and fall back only during a build (`lib/build-phase.ts`); the routes answer 503.
 - [x] Payment retries: the webhook answers 503 when fulfilment didn't finish (it used to answer 200, so Paystack never retried and the buyer stayed unenrolled). An unknown reference is permanent; a failed "already enrolled?" lookup retries instead of enrolling on a guess. The callback page shows "Confirming your payment" instead of "Payment not completed".
 - [x] Error pages: `app/error.tsx` (navbar, "Try again" via `retry()`, a reference that matches the server log) and `app/global-error.tsx`
-- [ ] Rendering: move `auth()` out of the root layout so ISR works; `loading.tsx`; evaluate `use cache` + `cacheTag`
+- [x] Rendering: `auth()` is out of the root layout, so caching works. `/`, `/courses`, `/courses/[slug]` and `/pricing` are ISR (30s), `/events` 5 minutes (was `force-dynamic`), the other public pages static. The session loads in the browser; the navbar shows a placeholder until it arrives and refetches it after login. `loading.tsx` for `/dashboard` and `/learn/[slug]`. Saving prices expires the `pricing` cache tag at once (before, the editor and checkout could read the old prices for 30s). **`use cache` deferred:** Cache Components replaces every `dynamic`/`revalidate` export (24 here) in one migration, and pays off with the plugin's cache-invalidation events, so it moves to the Moodle-dependent list below.
 - [ ] Brand config: one file for name, contact emails, currency, locale and colours
 - [ ] Error monitoring (Sentry), off until a DSN is set
 - [ ] Payment receipts by email
@@ -107,6 +107,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
   - event observers for cache invalidation.
 - [ ] **Payments:** create an order before checkout and verify against it; a reconciliation job.
 - [ ] **Playwright** for signup → verify → buy (Paystack test mode) → learn.
+- [ ] **Cache Components** (`cacheComponents`, `use cache`, `cacheLife`, `cacheTag`): migrate the route segment configs, and invalidate by tag from the plugin's event observers instead of time windows.
 
 **Decisions and platform:**
 - Auth: stay on next-auth beta.32 for now (Auth.js is security-only under Better Auth). Plan the move to Better Auth once the orders DB exists.
@@ -133,7 +134,6 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | Issue | Impact | Planned fix |
 |---|---|---|
 | Learner requests use the admin service token | Moodle doesn't record views, so progress can stay at 0%; `/api/course-file` has no enrolment check | Phase 1: per-user tokens |
-| Root layout calls `auth()` | Every route renders dynamically, so ISR `revalidate` has no effect | Phase 1 rendering |
 | A price change between checkout and payment | The legitimate payment is refused (logged) and needs manual enrolment | Phase 1 orders table |
 | Rate limits use in-memory counters without Upstash | Each serverless instance counts separately | Set the Upstash env vars |
 | Moodle image `bitnamilegacy/moodle:latest` | No security patches | Phase 1: Moodle 5.3 LTS |
@@ -162,5 +162,9 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | 2026-12-22 | Against a fake Moodle that never answers: `/courses` and `/pricing` show their fallback after 10.0s, `/api/course-image` returns 504 after 10.0s (previously they would hang until the platform killed the function) | Pass |
 | 2026-12-22 | Payment fulfilment, real `lib/payments.ts` against mocked Paystack and Moodle: 21 cases (unknown reference permanent; outage, 5xx and bad key retried; underpaid vs the real price refused; replay skipped; failed lookup never enrols; partial tier asks for a retry; runtime pricing never falls back, build does) | Pass |
 | 2026-12-22 | `next build` with Moodle unreachable (CI placeholder env) | Pass: catalog and pricing fall back during the build only |
+| 2026-12-22 | Route table after moving `auth()` out of the root layout: `/`, `/courses`, `/courses/[slug]`, `/pricing` ISR 30s, `/events` 5m, other public pages static; personal pages still dynamic. With Moodle down the cached pages keep serving (STALE/HIT, 200) | Pass |
+| 2026-12-22 | Route guard on the now-static dashboard pages: no session → 307 to login, student → 302 to their home, instructor → 200 | Pass |
+| 2026-12-22 | Navbar in headless Edge (CDP): logged out shows Log In; logged in on a static page shows the account; leaving `/login` refreshes the session, while a control navigation elsewhere does not | Pass (4 cases) |
+| 2026-12-22 | Against a fake Moodle: save a tier price as admin → the cached `/pricing` page goes HIT → MISS and shows the new price on the next request; the editor reads it at once | Pass |
 | 2026-12-22 | Production server, Moodle unreachable: `/courses`, `/pricing`, `/courses/[slug]` answer 500 with the error page (checked in headless Edge: message, "Try again", reference matching the server log); `/`, `/about`, `/events` 200 with the featured strip hidden | Pass |
 | 2026-12-22 | CI steps run locally: clean `npm ci` (lockfile in sync), lint `--max-warnings=0`, `tsc`, `npm audit --omit=dev --audit-level=high`, secret scan `--all` and `--push main..HEAD`; workflow YAML parses | Pass. The workflow itself first runs on GitHub after the push |

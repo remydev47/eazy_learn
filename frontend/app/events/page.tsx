@@ -6,7 +6,9 @@ import { EVENTS, type KcEvent } from "@/lib/events";
 import { JITSI_DOMAIN } from "@/lib/live";
 import { nowMs } from "@/lib/request-time";
 
-export const dynamic = "force-dynamic";
+// Static data split into upcoming/past by the clock: re-render every 5 minutes so the
+// split stays current while the page is served from cache.
+export const revalidate = 300;
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-KE", {
