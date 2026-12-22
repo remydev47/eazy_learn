@@ -1,5 +1,9 @@
 import 'server-only'
 import crypto from 'crypto'
+import { UPSTREAM_TIMEOUT_MS } from './fetch-timeout'
+
+// Paystack is usually fast; allow a little longer than Moodle before giving up.
+const PAYSTACK_TIMEOUT_MS = UPSTREAM_TIMEOUT_MS + 5_000
 
 const SECRET = process.env.PAYSTACK_SECRET_KEY
 
@@ -45,6 +49,7 @@ export async function initializeTransaction(params: {
       metadata: params.metadata,
     }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(PAYSTACK_TIMEOUT_MS),
   })
   const json = await res.json()
   if (!json.status) throw new Error(json.message || 'Paystack initialize failed')
@@ -56,6 +61,7 @@ export async function verifyTransaction(reference: string): Promise<PaystackVeri
   const res = await fetch(`${API}/transaction/verify/${encodeURIComponent(reference)}`, {
     headers: { Authorization: `Bearer ${SECRET}` },
     cache: 'no-store',
+    signal: AbortSignal.timeout(PAYSTACK_TIMEOUT_MS),
   })
   const json = await res.json()
   if (!json.status) throw new Error(json.message || 'Paystack verify failed')
@@ -69,6 +75,7 @@ export async function getRevenueTotals(): Promise<{ totalKes: number; count: num
     const res = await fetch(`${API}/transaction/totals`, {
       headers: { Authorization: `Bearer ${SECRET}` },
       cache: 'no-store',
+      signal: AbortSignal.timeout(PAYSTACK_TIMEOUT_MS),
     })
     const json = await res.json()
     if (!json.status) return { totalKes: 0, count: 0 }
@@ -96,6 +103,7 @@ export async function listTransactions(limit = 25): Promise<PaystackTxn[]> {
     const res = await fetch(`${API}/transaction?perPage=${limit}`, {
       headers: { Authorization: `Bearer ${SECRET}` },
       cache: 'no-store',
+      signal: AbortSignal.timeout(PAYSTACK_TIMEOUT_MS),
     })
     const json = await res.json()
     if (!json.status || !Array.isArray(json.data)) return []

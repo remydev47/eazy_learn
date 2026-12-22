@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { toTokenFileUrl } from '@/lib/moodle/files'
+import { fetchWithHeaderTimeout, isTimeoutError } from '@/lib/fetch-timeout'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +21,15 @@ export async function GET(req: NextRequest) {
   if (!target) return new NextResponse('Bad request', { status: 400 })
 
   // redirect: 'manual' — never follow a redirect anywhere with the token attached.
-  const res = await fetch(target, { cache: 'no-store', redirect: 'manual' })
+  // The timeout limits only the wait for Moodle to start answering; the file itself
+  // can take as long as it needs to stream.
+  let res: Response
+  try {
+    res = await fetchWithHeaderTimeout(target, { cache: 'no-store', redirect: 'manual' })
+  } catch (err) {
+    if (isTimeoutError(err)) return new NextResponse('Gateway timeout', { status: 504 })
+    return new NextResponse('Bad gateway', { status: 502 })
+  }
   if (!res.ok) return new NextResponse('Not found', { status: 404 })
 
   const headers = new Headers()

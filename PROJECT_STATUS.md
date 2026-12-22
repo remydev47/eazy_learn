@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-22 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI)
+> **Last updated:** 2026-12-22 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -104,7 +104,7 @@ The remaining Phase 0 steps are owner actions 1–5 above.
 - [x] ESLint clean (was 5 errors, 5 warnings). The clock is read in Server Components through `lib/request-time.ts`; reset-password reads its token from `searchParams`; unused code removed. The instructor overview's "Avg. Completion" now shows "—": the old number was the instructor's own progress, not the class average.
 - [x] Node version: `26.x` in `engines` + `frontend/.nvmrc` (Vercel supports 26.x, 24.x, 22.x; 26 is its default)
 - [x] CI (GitHub Actions, `.github/workflows/ci.yml`): lint at 0 warnings, typecheck, build, `npm audit` (prod, high+), secret scan of the tree and of every PR commit, scanner self-test
-- [ ] Timeouts on Moodle requests
+- [x] Timeouts on every Moodle and Paystack request (`lib/fetch-timeout.ts`): 10s for Moodle, 15s for Paystack. The file proxies limit only the wait for Moodle to start answering, so large files still stream.
 - [ ] Rendering: move `auth()` out of the root layout so ISR works; `loading.tsx` / `error.tsx`; evaluate `use cache` + `cacheTag`
 - [ ] Brand config: one file for name, contact emails, currency, locale and colours
 - [ ] Error monitoring (Sentry), off until a DSN is set
@@ -172,4 +172,5 @@ The remaining Phase 0 steps are owner actions 1–5 above.
 | 2026-12-22 | Email-link signing: 9 cases (prod without `AUTH_SECRET` refuses; a token forged with the old fallback is rejected) | Pass |
 | 2026-12-22 | Production build + server with test keys: contact, forgot-password and register refuse without a token and pass with one; widget box on all 3 pages | Pass |
 | 2026-12-22 | `eslint .` (whole frontend) and `tsc --noEmit` after the lint clean-up | 0 errors, 0 warnings; pass |
+| 2026-12-22 | Against a fake Moodle that never answers: `/courses` and `/pricing` show their fallback after 10.0s, `/api/course-image` returns 504 after 10.0s (previously they would hang until the platform killed the function) | Pass |
 | 2026-12-22 | CI steps run locally: clean `npm ci` (lockfile in sync), lint `--max-warnings=0`, `tsc`, `npm audit --omit=dev --audit-level=high`, secret scan `--all` and `--push main..HEAD`; workflow YAML parses | Pass. The workflow itself first runs on GitHub after the push |

@@ -1,6 +1,7 @@
 import 'server-only'
 import { moodleAPI } from './client'
 import type { MoodleUser, UserRole } from './types'
+import { UPSTREAM_TIMEOUT_MS } from '../fetch-timeout'
 
 const MOODLE_URL = process.env.MOODLE_URL
 const MOODLE_AUTH_SERVICE = process.env.MOODLE_AUTH_SERVICE || 'moodle_mobile_app'
@@ -35,6 +36,7 @@ export async function authenticateWithMoodle(
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: params.toString(),
     cache: 'no-store',
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   })
 
   if (!res.ok) return null
@@ -92,7 +94,7 @@ async function resolveSystemRole(userId: number, userToken: string): Promise<Use
     url.searchParams.set('wstoken', userToken)
     url.searchParams.set('wsfunction', 'core_webservice_get_site_info')
     url.searchParams.set('moodlewsrestformat', 'json')
-    const res = await fetch(url.toString(), { cache: 'no-store' })
+    const res = await fetch(url.toString(), { cache: 'no-store', signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
     if (res.ok) {
       const info = (await res.json()) as UserSiteInfo
       if (info.userissiteadmin) return 'admin'
@@ -109,7 +111,7 @@ async function resolveSystemRole(userId: number, userToken: string): Promise<Use
       url.searchParams.set('wsfunction', 'core_enrol_get_enrolled_users')
       url.searchParams.set('moodlewsrestformat', 'json')
       url.searchParams.set('courseid', String(course.id))
-      const res = await fetch(url.toString(), { cache: 'no-store' })
+      const res = await fetch(url.toString(), { cache: 'no-store', signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
       if (!res.ok) continue
       const roster = (await res.json()) as EnrolledUserWithRoles[]
       const me = roster.find((u) => u.id === userId)

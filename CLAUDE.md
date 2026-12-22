@@ -65,7 +65,7 @@ docs/                  course setup guide; archive/ = old plans
 ## How it works
 
 - **Login:** `lib/moodle/auth.ts` posts the credentials to Moodle `login/token.php`. On success it loads the user with the service token and resolves their role (`student` | `instructor` | `admin`). The per-user token is currently discarded. Login is refused while the `emailverified` profile field is `'0'` (signup sets it that way). Users created directly in Moodle, without the field, can log in. Each role's home page is in `lib/roles.ts`, and `/dashboard` redirects there.
-- **Data:** every Moodle call goes through `lib/moodle/client.ts` (`server-only`), using the single `MOODLE_TOKEN` for the "Dashboard API" (`dashboard_api`) service. Don't keep a second copy of Moodle data anywhere else.
+- **Data:** every Moodle call goes through `lib/moodle/client.ts` (`server-only`), using the single `MOODLE_TOKEN` for the "Dashboard API" (`dashboard_api`) service. Don't keep a second copy of Moodle data anywhere else. Calls give up after 10s (`timeoutMs` per call) and throw `MoodleUnavailableError`; pages catch it and show a fallback.
 - **Catalog:** comes from Moodle courses. A course's level comes from its Moodle category (Beginner, Intermediate or Advanced); see `lib/moodle/catalog.ts`. Placeholder instructor and metadata are in `lib/course-metadata.ts`.
 - **Pricing:** a JSON blob in the hidden `pricing_config` profile field on Moodle user id 2. Admins edit it at `/dashboard/admin/pricing`. Read it with `getPricing()`, and use `coursePrice`, `tierPrice` and `isFree` from `lib/pricing.ts`.
 - **Payments:**
@@ -82,6 +82,7 @@ docs/                  course setup guide; archive/ = old plans
 - Every public form or API route gets a `rateLimit()` (`lib/rate-limit.ts`), and its inputs get length limits. A form that sends email or creates accounts also gets a CAPTCHA: `<Turnstile>` (`components/Turnstile.tsx`) in the form, `verifyTurnstile()` (`lib/turnstile.ts`) in the route. Check inputs first, then the CAPTCHA, then do the work; reset the widget after every failed submit, because tokens are single-use.
 - Escape user values in email HTML with the helpers in `lib/email.ts`.
 - Moodle email matching is case-sensitive, so never lowercase emails before Moodle lookups.
+- Every call to Moodle, Paystack or another upstream service has a timeout: `AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)` for APIs, `fetchWithHeaderTimeout()` for file proxies (it limits only the wait for headers, so big files still stream). Both are in `lib/fetch-timeout.ts`.
 - Read the clock in Server Components with `nowMs()` / `nowSec()` from `lib/request-time.ts` (`server-only`), never `Date.now()` in render. A page that does this needs `dynamic = "force-dynamic"` or a `revalidate` window, or "now" freezes at build time.
 - Keep `npx eslint .` at 0 errors and 0 warnings.
 - Money is in KES. Paystack amounts are in the smallest unit (×100).

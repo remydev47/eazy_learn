@@ -11,6 +11,7 @@ import type {
   SiteInfo,
   UserGradesResponse,
 } from './types'
+import { UPSTREAM_TIMEOUT_MS, isTimeoutError } from '../fetch-timeout'
 
 const MOODLE_URL = process.env.MOODLE_URL
 const MOODLE_TOKEN = process.env.MOODLE_TOKEN
@@ -26,6 +27,18 @@ if (!MOODLE_URL || !MOODLE_TOKEN) {
 }
 
 const REST_ENDPOINT = `${MOODLE_URL}/webservice/rest/server.php`
+
+/**
+ * Moodle didn't answer in time. Deliberately not a MoodleAPIError: callers that map
+ * Moodle's own errors (bad password, duplicate user) to friendly messages should
+ * treat this like any other outage.
+ */
+export class MoodleUnavailableError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'MoodleUnavailableError'
+  }
+}
 
 export class MoodleAPIError extends Error {
   constructor(
@@ -44,6 +57,8 @@ interface CallOptions {
   revalidate?: number
   /** Cache tag(s) for on-demand revalidation via revalidateTag(). */
   tags?: string[]
+  /** Give up after this many ms (default UPSTREAM_TIMEOUT_MS, 10s). */
+  timeoutMs?: number
 }
 
 /**
@@ -62,21 +77,32 @@ async function callMoodle<T>(
   body.append('moodlewsrestformat', 'json')
   appendParams(body, params)
 
-  const res = await fetch(REST_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
-    next: {
-      revalidate: options.revalidate ?? 60,
-      tags: options.tags,
-    },
-  })
+  const timeoutMs = options.timeoutMs ?? UPSTREAM_TIMEOUT_MS
+  let data: T | MoodleException
+  try {
+    const res = await fetch(REST_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+      next: {
+        revalidate: options.revalidate ?? 60,
+        tags: options.tags,
+      },
+      // Covers both the response and reading its body.
+      signal: AbortSignal.timeout(timeoutMs),
+    })
 
-  if (!res.ok) {
-    throw new MoodleAPIError('http_error', `Moodle HTTP ${res.status}: ${res.statusText}`)
+    if (!res.ok) {
+      throw new MoodleAPIError('http_error', `Moodle HTTP ${res.status}: ${res.statusText}`)
+    }
+
+    data = (await res.json()) as T | MoodleException
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      throw new MoodleUnavailableError(`Moodle did not respond within ${timeoutMs} ms (${wsfunction})`)
+    }
+    throw err
   }
-
-  const data = (await res.json()) as T | MoodleException
   if (data && typeof data === 'object' && 'exception' in data) {
     const err = data as MoodleException
     throw new MoodleAPIError(err.errorcode, err.message, err.exception, err.debuginfo)
