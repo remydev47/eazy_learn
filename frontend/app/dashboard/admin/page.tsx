@@ -5,6 +5,7 @@ import { moodleAPI } from "@/lib/moodle/client";
 import { getCatalog } from "@/lib/moodle/catalog";
 import { getRevenueTotals } from "@/lib/paystack";
 import AdminSidebar from "@/components/dashboard/AdminSidebar";
+import { nowSec as currentSec } from "@/lib/request-time";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export default async function AdminDashboardPage() {
   // Exclude the Moodle guest account (id 1) from user counts.
   const users = (usersResp.users ?? []).filter((u) => u.id !== 1);
   const totalUsers = users.length;
-  const nowSec = Date.now() / 1000;
+  const nowSec = currentSec();
   const activeThisWeek = users.filter((u) => (u.lastaccess ?? 0) > nowSec - WEEK).length;
   const recent = [...users].sort((a, b) => b.id - a.id).slice(0, 8);
 

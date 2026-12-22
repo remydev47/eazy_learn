@@ -80,6 +80,8 @@ docs/                  course setup guide; archive/ = old plans
 - Every public form or API route gets a `rateLimit()` (`lib/rate-limit.ts`), and its inputs get length limits. A form that sends email or creates accounts also gets a CAPTCHA: `<Turnstile>` (`components/Turnstile.tsx`) in the form, `verifyTurnstile()` (`lib/turnstile.ts`) in the route. Check inputs first, then the CAPTCHA, then do the work; reset the widget after every failed submit, because tokens are single-use.
 - Escape user values in email HTML with the helpers in `lib/email.ts`.
 - Moodle email matching is case-sensitive, so never lowercase emails before Moodle lookups.
+- Read the clock in Server Components with `nowMs()` / `nowSec()` from `lib/request-time.ts` (`server-only`), never `Date.now()` in render. A page that does this needs `dynamic = "force-dynamic"` or a `revalidate` window, or "now" freezes at build time.
+- Keep `npx eslint .` at 0 errors and 0 warnings.
 - Money is in KES. Paystack amounts are in the smallest unit (×100).
 - **Secrets:** the hooks in `.githooks/` block secrets on every commit and push (`npm install` enables them via `prepare`). Never bypass them with `--no-verify`. If you get a false positive, use an inline `secret-scan:allow` marker or `.secretscanignore`.
 - **Always commit:** once a change is finished and checked (typecheck, build and secret scan pass), commit it, code and docs together, without waiting to be asked. Work on a feature branch, never directly on `main`. Pushing, opening PRs and merging still need the owner's go-ahead. Use conventional commit messages (`fix(scope): …`, `feat(scope): …`, `chore(…)`, `docs(…)`).

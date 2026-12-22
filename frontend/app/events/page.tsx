@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import { Calendar, Clock, Video } from "lucide-react";
 import { EVENTS, type KcEvent } from "@/lib/events";
 import { JITSI_DOMAIN } from "@/lib/live";
+import { nowMs } from "@/lib/request-time";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ function fmtTime(iso: string) {
 }
 
 export default function EventsPage() {
-  const now = Date.now();
+  const now = nowMs();
   const events = [...EVENTS].sort(
     (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
   );

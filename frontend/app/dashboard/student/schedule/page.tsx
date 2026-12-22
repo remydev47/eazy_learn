@@ -4,6 +4,7 @@ import { Calendar, Video } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
 import StudentSidebar from "@/components/dashboard/StudentSidebar";
+import { nowSec as currentSec } from "@/lib/request-time";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export default async function SchedulePage() {
 
   const enrolled = await moodleAPI.getEnrolledCourses(session.user.moodleId).catch(() => []);
   const courseIds = enrolled.map((c) => c.id);
-  const nowSec = Date.now() / 1000;
+  const nowSec = currentSec();
 
   // Upcoming deadlines from assignments + calendar.
   const deadlines: { title: string; ts: number }[] = [];

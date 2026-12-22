@@ -4,7 +4,6 @@ import crypto from 'crypto'
 const SECRET = process.env.PAYSTACK_SECRET_KEY
 
 if (!SECRET && process.env.NODE_ENV === 'production') {
-  // eslint-disable-next-line no-console
   console.warn('[paystack] PAYSTACK_SECRET_KEY missing — payments will fail')
 }
 

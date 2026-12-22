@@ -21,7 +21,6 @@ if (!MOODLE_URL || !MOODLE_TOKEN) {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('MOODLE_URL and MOODLE_TOKEN must be set in env')
   } else {
-    // eslint-disable-next-line no-console
     console.warn('[moodle] MOODLE_URL or MOODLE_TOKEN missing — API calls will fail')
   }
 }

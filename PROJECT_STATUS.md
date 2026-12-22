@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-22 (Phase 0 code complete: CAPTCHA, email-link secret; branch `fix/phase-0-security`)
+> **Last updated:** 2026-12-22 (Phase 1 started on branch `feat/phase-1-foundation`: lint clean-up)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -13,7 +13,23 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 - **Admin dashboard:** overview, users, courses, revenue and pricing pages run on live data.
 - **Instructor dashboard:** only the overview page is live.
 
-**Phase 0** (urgent security fixes) is **complete in code** on branch `fix/phase-0-security` (pushed, not yet merged). What remains is operational and needs the owner: merge and deploy, rotate the token on the server, set the Turnstile and Upstash keys in Vercel, and turn on GitHub push protection. **Phase 1** (foundation) has not started.
+**Phase 0** (urgent security fixes) is **complete in code** on branch `fix/phase-0-security` (pushed, not yet merged). **Phase 1** (foundation) is **in progress** on `feat/phase-1-foundation`, which is built on top of it. Everything that needs the owner is collected in [Owner actions](#owner-actions-do-these-together) below.
+
+---
+
+## Owner actions (do these together)
+
+Tasks only the owner can do. They're collected here instead of interrupting the work; do them in one sitting, roughly in this order. Each says what it unblocks. Remove an item once it's done.
+
+| # | Action | Where / how | Unblocks |
+|---|---|---|---|
+| 1 | **Push** `fix/phase-0-security` and `feat/phase-1-foundation`, open the Phase 0 PR and merge it, then deploy | Tell Claude "push", or `git push`; GitHub → Pull requests | Everything below that touches production |
+| 2 | **Rotate the Moodle token** after the Phase 0 deploy | On the VPS: `bash ./rotate-token.sh` → Vercel `MOODLE_TOKEN` → redeploy → `bash ./rotate-token.sh --revoke-old` ([steps](infra/moodle/README.md#rotating-the-web-service-token)) | Closes the leaked dev token (commit `b05d979`) |
+| 3 | **GitHub secret scanning + push protection** | GitHub repo → Settings → Code security → enable both | Server-side backstop for the local hooks |
+| 4 | **Upstash Redis** (free tier) | upstash.com → create a Redis database → copy the REST URL and token → Vercel env `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Rate limits shared across all server instances |
+| 5 | **Cloudflare Turnstile** | Cloudflare → Turnstile → Add widget (your domain + `localhost`) → Vercel env `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` → redeploy | Turns the CAPTCHA on |
+| 6 | **Vercel Pro** | Vercel → team Settings → Billing | Commercial use is allowed only on Pro |
+| 7 | **A Moodle to develop against**: install Docker Desktop on this machine (needs WSL 2), or give access to a staging Moodle | docker.com → Docker Desktop for Windows | Phase 1 items marked *needs Moodle* below |
 
 ---
 
@@ -63,6 +79,9 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 
 ## Phase 0: urgent fixes (done in code)
 
+The remaining Phase 0 steps are owner actions 1–5 above.
+
+
 - [x] Close the admin-token leak in `/api/course-image` and `/api/course-file` (origin, path and file-area check via `toTokenFileUrl`)
 - [x] Check the amount and currency paid before enrolling (`underpaymentReason` in `lib/payments.ts`)
 - [x] Constant-time Paystack webhook signature check
@@ -72,41 +91,41 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 - [x] Escape user input in emails; rate-limit login, signup, forgot-password and contact; length limits on inputs
 - [x] Login redirects: honour a safe `callbackUrl`, send admins to their own home, `/dashboard` redirects by role
 - [x] Stop tracking `.claude/settings.local.json`; add `.gitignore` rules for secrets; add secret-scanning git hooks
-- [ ] **Rotate the Moodle token** on the live server once this branch is deployed (`infra/moodle/rotate-token.sh`, steps in [infra/moodle/README.md](infra/moodle/README.md)). The old dev token is still in git history (commit `b05d979`).
-- [ ] Merge `fix/phase-0-security` → `main` (open the PR on GitHub)
-- [ ] Turn on GitHub secret scanning and push protection for the repo
-- [ ] Set `UPSTASH_REDIS_REST_URL` / `_TOKEN` in Vercel so rate limits are shared across instances
 - [x] CAPTCHA (Cloudflare Turnstile) on signup, forgot-password and contact (`lib/turnstile.ts`, `components/Turnstile.tsx`). Fails closed when on; **off until both keys are set**
 - [x] Email-verification and reset links fail closed in production when `AUTH_SECRET` is missing (no more `'dev-secret'` fallback)
-- [ ] Create a Turnstile widget in Cloudflare (domain + `localhost`) and set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Vercel, then redeploy
 
 ---
 
 ## Roadmap
 
-### Phase 1: foundation (2–4 weeks)
+### Phase 1: foundation (in progress, branch `feat/phase-1-foundation`)
+
+**Doable now (no Moodle needed):**
+- [x] ESLint clean (was 5 errors, 5 warnings). The clock is read in Server Components through `lib/request-time.ts`; reset-password reads its token from `searchParams`; unused code removed. The instructor overview's "Avg. Completion" now shows "—": the old number was the instructor's own progress, not the class average.
+- [ ] Node version: `engines` + `.nvmrc`
+- [ ] CI (GitHub Actions): lint, typecheck, build, audit, secret scan
+- [ ] Timeouts on Moodle requests
+- [ ] Rendering: move `auth()` out of the root layout so ISR works; `loading.tsx` / `error.tsx`; evaluate `use cache` + `cacheTag`
+- [ ] Brand config: one file for name, contact emails, currency, locale and colours
+- [ ] Error monitoring (Sentry), off until a DSN is set
+- [ ] Payment receipts by email
+
+**Needs a running Moodle** (owner action 7):
 - [ ] **Moodle 5.3 LTS** (security support to Oct 2029). The `bitnamilegacy` image is frozen and unpatched. Build from the official release, pin the Moodle, Postgres and Caddy versions, and rehearse on staging with off-site backups first.
 - [ ] **Per-user Moodle tokens:** keep the learner's `token.php` token in the encrypted session and use it for learner reads and actions. Moodle then enforces enrolment and file access, and progress gets recorded. Keep a least-privilege service account only for provisioning and admin tasks. Check that authenticated users have `webservice/rest:use`; Moodle's "Enable web services for mobile devices" setting grants it.
 - [ ] **`local_kodeclass` Moodle plugin:**
   - role lookup in one call;
-  - SQL aggregates for the admin stats;
+  - SQL aggregates for the admin stats and the instructor's class completion;
   - an orders table;
   - course custom fields for price, level, duration and instructor (replacing `course-metadata.ts` and `pricing_config`);
   - event observers for cache invalidation.
-- [ ] **Rendering:**
-  - move `auth()` out of the root layout, which currently makes every page dynamic;
-  - adopt `use cache` + `cacheTag`;
-  - add `loading.tsx` / `error.tsx` and Suspense;
-  - add timeouts on Moodle requests;
-  - run Vercel functions in the same region as Moodle.
-- [ ] **Payments:** create an order before checkout and verify against it; receipts; a reconciliation job.
-- [ ] **Auth:** stay on next-auth beta.32 for now (Auth.js is security-only under Better Auth). Plan the move to Better Auth once the orders DB exists.
-- [ ] **Platform:** Vercel Pro (Hobby is non-commercial only); Node 24 or 26 with `engines` set in `package.json`.
-- [ ] **Engineering:**
-  - CI running lint, typecheck, build and audit;
-  - Playwright for signup → verify → buy (Paystack test mode) → learn;
-  - Sentry plus an uptime monitor on Moodle.
-- [ ] **Brand config:** one file for name, contact emails, currency, locale and colours, so moving to a new client is a config change.
+- [ ] **Payments:** create an order before checkout and verify against it; a reconciliation job.
+- [ ] **Playwright** for signup → verify → buy (Paystack test mode) → learn.
+
+**Decisions and platform:**
+- Auth: stay on next-auth beta.32 for now (Auth.js is security-only under Better Auth). Plan the move to Better Auth once the orders DB exists.
+- Vercel Pro and an uptime monitor on Moodle: owner actions.
+- Run Vercel functions in the same region as Moodle: needs the VPS location (owner action, added once the region is known).
 
 ### Phase 2: learner experience
 - [ ] **Course player:** curriculum sidebar with next/previous, resume where you left off, mark lessons complete, a layout that works on phones.
@@ -133,8 +152,8 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 | Rate limits use in-memory counters without Upstash | Each serverless instance counts separately | Set the Upstash env vars |
 | Moodle image `bitnamilegacy/moodle:latest` | No security patches | Phase 1: Moodle 5.3 LTS |
 | Placeholder instructors and metadata (`lib/course-metadata.ts`, `lib/instructors.ts`); demo names and emails on static dashboard pages | Looks real but isn't | Phases 2–3 |
+| Instructor overview "Avg. Completion" shows "—" | No class-average completion yet | Phase 1 plugin aggregates |
 | `KES` / `en-KE` hard-coded in about 64 files | Changing currency or country is a code change | Phase 1 brand config |
-| ESLint: 5 errors and 5 warnings (react-hooks purity / set-state-in-effect) | Already there before Phase 0; build unaffected | Clean up with CI |
 | npm audit: 2 moderate (`@tailwindcss/typography` → `postcss-selector-parser`) | Build-time only | Wait for an upstream fix |
 | No automated tests or CI | Regressions caught manually | Phase 1 engineering |
 
@@ -152,3 +171,4 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 | 2026-12-22 | Turnstile check: 19 cases, including Cloudflare's real siteverify with its pass/fail/spent test keys, timeouts, 5xx, replay on another form | Pass |
 | 2026-12-22 | Email-link signing: 9 cases (prod without `AUTH_SECRET` refuses; a token forged with the old fallback is rejected) | Pass |
 | 2026-12-22 | Production build + server with test keys: contact, forgot-password and register refuse without a token and pass with one; widget box on all 3 pages | Pass |
+| 2026-12-22 | `eslint .` (whole frontend) and `tsc --noEmit` after the lint clean-up | 0 errors, 0 warnings; pass |

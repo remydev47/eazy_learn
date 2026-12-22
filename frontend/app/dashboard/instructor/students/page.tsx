@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   LayoutDashboard, BookOpen, Users, BarChart2, DollarSign,
-  Calendar, MessageSquare, Settings, HelpCircle, Search, Star,
+  Calendar, MessageSquare, Settings, HelpCircle, Search,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";

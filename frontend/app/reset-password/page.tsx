@@ -1,23 +1,22 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-export default function ResetPasswordPage() {
+export default function ResetPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const router = useRouter();
-  const [token, setToken] = useState("");
+  const raw = use(searchParams).token;
+  const token = typeof raw === "string" ? raw : "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
-
-  // Read the token from the URL without useSearchParams (avoids Suspense boundary).
-  useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get("token") ?? "";
-    setToken(t);
-  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

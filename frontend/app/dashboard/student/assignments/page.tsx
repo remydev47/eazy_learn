@@ -3,13 +3,13 @@ import { ClipboardList } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
 import StudentSidebar from "@/components/dashboard/StudentSidebar";
+import { nowSec } from "@/lib/request-time";
 
 export const dynamic = "force-dynamic";
 
-function fmtDue(ts: number) {
+function fmtDue(ts: number, now: number) {
   if (!ts) return "No due date";
   const d = new Date(ts * 1000);
-  const now = Date.now() / 1000;
   const label = d.toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" });
   return ts < now ? `Was due ${label}` : `Due ${label}`;
 }
@@ -21,12 +21,12 @@ export default async function AssignmentsPage() {
   const enrolled = await moodleAPI.getEnrolledCourses(session.user.moodleId).catch(() => []);
   const courseIds = enrolled.map((c) => c.id);
   const courseName = new Map(enrolled.map((c) => [c.id, c.fullname]));
+  const now = nowSec();
 
   let items: { id: number; name: string; course: string; due: number; past: boolean }[] = [];
   if (courseIds.length) {
     try {
       const resp = await moodleAPI.getUpcomingAssignments(courseIds);
-      const now = Date.now() / 1000;
       items = resp.courses.flatMap((c) =>
         c.assignments.map((a) => ({
           id: a.id, name: a.name, course: courseName.get(c.id) ?? c.fullname,
@@ -57,7 +57,7 @@ export default async function AssignmentsPage() {
                     <p className="font-medium text-slate-800">{a.name}</p>
                     <p className="text-xs text-slate-400">{a.course}</p>
                   </div>
-                  <span className={`text-xs font-semibold ${a.past ? "text-rose-500" : "text-slate-500"}`}>{fmtDue(a.due)}</span>
+                  <span className={`text-xs font-semibold ${a.past ? "text-rose-500" : "text-slate-500"}`}>{fmtDue(a.due, now)}</span>
                 </div>
               ))}
             </div>

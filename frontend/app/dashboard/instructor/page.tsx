@@ -42,7 +42,7 @@ interface TaughtCourse {
   title: string;
   tags: string[];
   enrolled: number;
-  completion: number; // avg progress across enrolled students, 0-100
+  completion: number | null; // avg progress across enrolled students (0-100); null = not available yet
   image: string;
 }
 
@@ -76,12 +76,10 @@ async function getTaughtCourses(
       );
       totalStudents += students.length;
 
-      // Average completion across enrolled students.
-      const progressSum = students.reduce((acc, _s) => acc + (course.progress ?? 0), 0);
-      // NOTE: course.progress on MoodleCourse is the requesting user's progress, not
-      // the cohort average. A true average requires per-student completion calls,
-      // which is a heavier scan. For demo purposes we use the course-level value.
-      const completion = students.length > 0 ? Math.round(progressSum / students.length) : 0;
+      // Average completion across students isn't available yet: `course.progress` is the
+      // instructor's own progress, not the cohort's, so showing it would mislead. A real
+      // average comes with the local_kodeclass plugin's SQL aggregates (Phase 1).
+      const completion: number | null = null;
 
       const isGeneratedSvg = course.courseimage?.includes("/generated/course.svg") ?? true;
       const image = isGeneratedSvg
@@ -391,7 +389,11 @@ export default async function InstructorDashboardPage() {
                       </div>
                       <div className="w-32 shrink-0">
                         <p className="text-xs text-slate-500 mb-1.5">Avg. Completion</p>
-                        <Progress value={course.completion} className="h-1.5 [&>div]:bg-[#1A6EF5]" />
+                        {course.completion === null ? (
+                          <p className="text-sm font-bold text-slate-400" title="Coming soon">—</p>
+                        ) : (
+                          <Progress value={course.completion} className="h-1.5 [&>div]:bg-[#1A6EF5]" />
+                        )}
                       </div>
                       <div className="flex gap-1 shrink-0">
                         <a

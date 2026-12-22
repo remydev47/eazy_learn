@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { instructors } from "@/lib/instructors";
 import type { InstructorCategory } from "@/lib/instructors";
 import Navbar from "@/components/Navbar";
