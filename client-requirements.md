@@ -181,7 +181,7 @@ The footer already links to these pages. The developer will create the page stru
 
 | Page | Route | Content needed from client |
 |---|---|---|
-| Privacy Policy | `/privacy` | **[REQUIRED]** — data collected, cookies, GDPR compliance if EU users |
+| Privacy Policy | `/privacy` | **[REQUIRED]** — data collected, cookies, GDPR compliance if EU users, and the services that process data (Paystack, Gmail, Vercel, plus Cloudflare, Upstash and Sentry if used) |
 | Terms of Service | `/terms` | **[REQUIRED]** — platform rules, refund policy, instructor agreement |
 | Refund Policy | `/refund` (or inside Terms) | **[REQUIRED]** — e.g. "14-day money-back guarantee" |
 
@@ -213,6 +213,7 @@ The client creates each account (or already has it) and invites the developer. I
 | Google Workspace / Gmail | **[REQUIRED]** | Section 7 |
 | Upstash Redis | **[OPTIONAL]** Shared rate limits | Free tier is enough |
 | Cloudflare (Turnstile) | **[OPTIONAL]** CAPTCHA on signup and contact forms | Free |
+| Sentry | **[OPTIONAL]** Error monitoring: tells the team about crashes and failed payments or enrolments | Free Developer plan for one user. Choose the data region (EU or US) at sign-up; it can't be changed later |
 
 ---
 

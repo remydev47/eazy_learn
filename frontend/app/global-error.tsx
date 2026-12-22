@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
+import { reportBoundaryError } from "@/lib/monitoring";
 
 /**
  * Last-resort error page, used only when the root layout itself fails (page
@@ -12,6 +13,7 @@ import { BRAND } from "@/lib/brand";
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportBoundaryError(error);
   }, [error]);
 
   return (

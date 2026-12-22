@@ -41,6 +41,7 @@ A learning platform with a custom **Next.js frontend** (marketing site, catalog,
 | Live classes | Jitsi (`meet.jit.si`), with room names derived from the course slug |
 | Rate limits | Upstash Redis REST, with an in-memory fallback |
 | CAPTCHA | Cloudflare Turnstile on signup, forgot-password and contact; off until both keys are set |
+| Monitoring | Sentry (`@sentry/nextjs` 11): errors, server logs, 10% of requests traced; off until `NEXT_PUBLIC_SENTRY_DSN` is set |
 | Hosting | Vercel (root directory `frontend`, Node 26 via `engines`); Moodle on a Docker VPS |
 | CI | GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)): lint (0 warnings), typecheck, build, audit, secret scans |
 
@@ -55,8 +56,9 @@ frontend/              Next.js app (everything user-facing)
   app/                 routes: public pages, /courses, /learn/[slug], /live/[slug], /dashboard/{student,instructor,admin}, /api/*
   components/          UI (components/ui = shadcn, components/dashboard = charts/sidebars)
   lib/moodle/          server-only Moodle client, auth, catalog mapper, file-URL helper, HTML sanitizer
-  lib/                 brand, payments, paystack, pricing, tiers, email, rate-limit, turnstile, safe-redirect, roles, verify-token, live
+  lib/                 brand, monitoring, payments, paystack, pricing, tiers, email, rate-limit, turnstile, safe-redirect, roles, verify-token, live
   proxy.ts             route protection + role locks (edge-safe; uses lib/auth.config.ts)
+  instrumentation*.ts, sentry.*.config.ts   error monitoring (Sentry) for server, browser and edge
 infra/moodle/          docker-compose (dev + prod), Caddyfile, setup/seed/rotate scripts
 scripts/               secret-scan.sh (+ self-test)
 .githooks/             pre-commit / pre-push secret scanning
@@ -77,6 +79,7 @@ docs/                  course setup guide; archive/ = old plans
   - `fulfillPayment()` throws when Paystack or Moodle can't be reached, and returns `retryable: true` when an enrolment didn't finish. The webhook answers 503 in both cases, so Paystack retries (for up to 72 hours) and the replay enrols only what's missing. The callback page shows "Confirming your payment" meanwhile. An unknown reference and a refused amount are permanent (200, logged).
   - **Receipts:** on a fresh enrolment `fulfillPayment()` returns `receipt` details (it never sends mail itself). The webhook and the callback page pass them to `sendReceiptOnce()` (`lib/receipts.ts`) inside `after()`, so nobody waits on Gmail. A claim per reference (`lib/once.ts`: Upstash `SET NX`, in memory without Upstash) stops the callback and the webhook from both sending. Best effort: a failure is logged, not retried. Replies go to `CONTACT_EMAIL`.
 - **Signup and verification:** `/api/auth/register` creates the Moodle user, then emails a 24h JWT link (`lib/verify-token.ts`). `/verify` sets `emailverified`. Forgot and reset password follow the same pattern.
+- **Error monitoring:** Sentry, off until `NEXT_PUBLIC_SENTRY_DSN` is set at build time. Without it `next.config.ts` doesn't wrap the build and defines the DSN as `false`, so the SDK is left out of the browser bundle, and `instrumentation.ts` never loads it. With it: `instrumentation-client.ts` (browser), `sentry.server.config.ts` and `sentry.edge.config.ts`, which share `lib/monitoring.ts`: the data-collection policy (no bodies, cookies, user info or local variables), the scrubber every event, span and log passes through, and the console labelling. On the server every `console.error` becomes an issue tagged with its `[scope]` prefix; `app/error.tsx` and `app/global-error.tsx` report browser-side errors only (server ones carry a `digest` and were reported by `onRequestError`).
 - **Course player:** `/learn/[slug]` renders `core_course_get_contents` with `lib/moodle/html.ts` (sanitize and rewrite). Files are served through `/api/course-file` and `/api/course-image`, which add the token server-side using `toTokenFileUrl()`.
 
 ## Conventions and security rules
@@ -90,6 +93,7 @@ docs/                  course setup guide; archive/ = old plans
 - Don't read the session, cookies or headers in the root layout or in components shared by public pages: it makes every page dynamic and switches off caching. Read them in the page that needs them, or on the client with `useSession()`.
 - Never fall back to default prices, an empty catalog or "not found" at runtime when Moodle fails: throw, and let the caller answer 503 or show the error page. Build-only fallbacks check `isBuildPhase()` (`lib/build-phase.ts`).
 - Read the clock in Server Components with `nowMs()` / `nowSec()` from `lib/request-time.ts` (`server-only`), never `Date.now()` in render. A page that does this needs `dynamic = "force-dynamic"` or a `revalidate` window, or "now" freezes at build time.
+- **Logging:** log a handled failure as `console.error('[scope] what failed:', err)`, passing the Error itself, not just its message. With Sentry on, each one is an issue tagged `scope`, grouped by the error (or by that first argument when there's no Error), so put ids and references in later arguments. Use `console.warn` or `console.log` for expected outcomes (a wrong password is not an error). Never log secrets or personal data: the scrubber is a safety net.
 - Keep `npx eslint .` at 0 errors and 0 warnings.
 - **Brand:** the name, support email, domain, currency, locale, time zone and colour live in `lib/brand.ts` (`BRAND`). Format money, numbers and dates with its `formatMoney`, `formatNumber` and `formatDate`, never a bare `toLocaleString()`: that uses the server's or the visitor's settings, so server and browser disagree (hydration errors) and dates come out in UTC on Vercel. Count "today" and "tomorrow" with `calendarDaysBetween()`. Colour with the `brand` Tailwind token (`bg-brand`, `text-brand`, `hover:bg-brand-dark`, `bg-brand-light`), never a hex; charts and email HTML read `BRAND.colors.primary`.
 - Money is in `BRAND.currency` (KES). Paystack amounts are in the smallest unit (×100).

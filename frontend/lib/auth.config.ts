@@ -13,6 +13,16 @@ export const authConfig: NextAuthConfig = {
   },
   // Providers are injected in lib/auth.ts (Node runtime only).
   providers: [],
+  // Auth.js logs every failed sign-in (wrong password, unverified email) as an
+  // error, in two console lines. Those are expected, and console.error opens an
+  // issue in Sentry (lib/monitoring.ts), so skip them. Anything else is a real
+  // fault: log it once, with its Error, so it's grouped properly.
+  logger: {
+    error(error) {
+      if ((error as { type?: string }).type === "CredentialsSignin") return;
+      console.error("[auth]", error);
+    },
+  },
   callbacks: {
     // Runs on token creation (after authorize) and on every request to refresh.
     // Edge-safe — no I/O, just shuffling fields.

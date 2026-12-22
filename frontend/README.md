@@ -30,7 +30,7 @@ npm install                     # also enables the git hooks (core.hooksPath=.gi
 npm run dev                     # http://localhost:3000
 ```
 
-Every environment variable is listed with an explanation in [.env.example](.env.example). Payments need a Paystack **test** secret key. Signup, verification and contact emails need a Gmail account with an app password.
+Every environment variable is listed with an explanation in [.env.example](.env.example). Payments need a Paystack **test** secret key. Signup, verification and contact emails need a Gmail account with an app password. Error monitoring (Sentry) stays off unless you set `NEXT_PUBLIC_SENTRY_DSN`.
 
 ## Scripts
 

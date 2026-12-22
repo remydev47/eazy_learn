@@ -39,6 +39,7 @@ check block "JSON password field"        cfg.json        "{ \"password\": \"Sup3
 check block "private key"                id.txt          "$(printf -- '-----BEGIN %s PRIVATE KEY-----' RSA)"
 check block "AWS access key id"          aws.ts          "const id = \"$(printf 'AK%s' IAZ7Q2W3E4R5T6Y7U8)\""
 check block "GitHub token"               ci.yml          "token: $(printf 'gh%s_' p)${alnum}abcd"
+check block "Sentry auth token"          ci.yml          "auth: $(printf 'sntry%s_' s)${alnum}${alnum}"
 check block "JWT"                        a.ts            "const t = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r'"
 check block "password inside a DB URL"   .github/env.yml "url: postgres://moodle:Xk92mPq1zz@10.0.0.5:5432/moodle"
 check block ".env file (any content)"    frontend/.env.local "NEXT_PUBLIC_SITE=hello"

@@ -2,7 +2,7 @@ import { BRAND } from "@/lib/brand";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
-const lastUpdated = "May 2026";
+const lastUpdated = "December 2026";
 
 const sections = [
   {
@@ -15,7 +15,7 @@ const sections = [
   },
   {
     title: "3. Sharing of Information",
-    body: `We do not sell your personal data. We may share your information with third-party vendors who assist us in operating our platform (such as payment processors, email service providers, and analytics tools), all of whom are bound by data processing agreements. We may also share information when required by law or to protect our rights.`,
+    body: `We do not sell your personal data. We may share your information with third-party vendors who assist us in operating our platform (such as payment processors, email service providers, error monitoring and analytics tools), all of whom are bound by data processing agreements. We may also share information when required by law or to protect our rights.`,
   },
   {
     title: "4. Cookies",

@@ -119,6 +119,8 @@ In the Vercel project → **Settings → Environment Variables**, add (Productio
 | `CONTACT_EMAIL` | *(inbox that receives contact-form messages)* |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | *(recommended: Cloudflare → Turnstile → add a widget for your domain. Turns on the CAPTCHA on signup, forgot-password and contact. Off unless both are set. The site key is built into the page, so **redeploy** after changing it)* |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | *(recommended — makes the login/signup/reset/contact rate limits shared across all server instances, and stops two instances from both emailing a payment receipt; without them each instance counts separately)* |
+| `NEXT_PUBLIC_SENTRY_DSN` | *(recommended: Sentry → create a Next.js project → Project settings → Client Keys (DSN). Turns on error monitoring; off while empty. Read at build time, so **redeploy** after setting or changing it. Not a secret)* |
+| `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | *(recommended with the DSN: Sentry → Settings → Organization Tokens, plus the org and project slugs. Used only during the build, to upload source maps so stack traces show the real code; they're deleted from the deploy afterwards. The token is secret)* |
 
 > Every variable, with comments, is in [`frontend/.env.example`](frontend/.env.example). Keep this table and that file in sync.
 
@@ -173,6 +175,7 @@ The full list and current state are in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 - [ ] **Vercel Pro**: required for a commercial site.
 - [ ] **Upstash Redis** env vars set, so rate limits (and the once-per-payment receipt check) are shared across instances.
 - [ ] **Turnstile keys** set (both), then redeploy. Check that the widget appears on `/signup` and that a signup still works.
+- [ ] **Sentry** DSN (and the source-map token, org and project) set, then redeploy. Send a test error (see Errors below) and check it arrives with a readable stack trace. Set alert rules.
 - [ ] **Paystack live mode**: live secret key in Vercel and the live webhook URL set (step 2.4).
 - [ ] **GitHub secret scanning + push protection** on for the repo (see `.githooks/README.md`).
 - [ ] **Backups** for the `/opt/moodle` volumes automated and copied off the server (see below).
@@ -199,6 +202,13 @@ reports a missing course, check Moodle is up; the next retry enrols them. Log li
 `[webhook] fulfil refused` are permanent refusals (for example an amount below the price) and need a manual
 look.
 
+**Errors (Sentry)**, once `NEXT_PUBLIC_SENTRY_DSN` is set:
+- **What arrives:** uncaught errors from the browser and the server, and every server `console.error` (the app logs handled failures that way: Moodle unreachable, enrolment or receipt failures, webhook problems). Server warnings and errors also go to Sentry's Logs, and 10% of requests are traced.
+- **Triage:** each issue from a log line carries a `scope` tag from its `[scope]` prefix (`webhook`, `payments`, `forgot-password`, `auth`…). Alert on `scope:webhook` and `scope:payments` at least. When the same error repeats back to back (an outage), the SDK sends it once; the repeats are still in the Vercel logs and Sentry's Logs.
+- **What's never sent:** request bodies (passwords), cookies, IP addresses, local variables, and only a few request headers. Tokens in URLs (`wstoken=`, `token=`), JWTs, the server's secret values, Paystack secret keys and email addresses are replaced with `[Filtered]` / `[email]` before anything leaves (`lib/monitoring.ts`).
+- **Test it:** on the live site, open the browser console and run `setTimeout(() => { throw new Error('Sentry test') })`. It should appear under Issues within a minute.
+- **Turn it off:** delete `NEXT_PUBLIC_SENTRY_DSN` and redeploy. With no DSN the SDK isn't in the build at all.
+
 ---
 
 ## Cost summary
@@ -210,6 +220,7 @@ look.
 | Domain (amortized) | ~$1 |
 | Email (Gmail SMTP; Google Workspace if on your own domain) | $0–7 |
 | Upstash Redis (free tier covers this traffic) | $0 |
+| Sentry (free Developer plan: one user, a monthly event quota; Team plan if more people need access) | $0 |
 | Paystack | per-transaction fee only |
 | **Total** | **~$26–40** |
 

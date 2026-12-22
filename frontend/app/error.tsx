@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { reportBoundaryError } from "@/lib/monitoring";
 
 /**
  * Shown when a page throws, most often because Moodle didn't answer in time
@@ -17,6 +18,7 @@ import Footer from "@/components/Footer";
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportBoundaryError(error);
   }, [error]);
 
   const digest =

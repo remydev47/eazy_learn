@@ -134,6 +134,7 @@ RULES=(
   "google-api-key||${NB}AIza[0-9A-Za-z_-]{35}"
   "ai-api-key||${NB}sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}"
   "npm-token||${NB}npm_[A-Za-z0-9]{36}|_authToken=[^\$[:space:]]{8,}"
+  "sentry-token||${NB}sntry[su]_[A-Za-z0-9+/=_-]{30,}"
   "jwt||${NB}eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
   "moodle-token||(wstoken|[?&]token)=[a-f0-9]{32}([^a-f0-9]|\$)"
   "credentials-in-url|p|[A-Za-z][A-Za-z0-9+.-]*://[^/[:space:]:@'\"]+:[^/[:space:]@'\"]{3,}@[A-Za-z0-9.-]+"

@@ -146,6 +146,7 @@ When we're ready, we'll need login access to:
 - [ ] Current hosting account (whoever runs `prelude.co.ke`)
 - [ ] Business email account
 - [ ] Payment provider accounts (once created)
+- [ ] An error-monitoring account (Sentry, free). Optional: we can create it and hand it over to you
 
 **Don't send passwords by email or WhatsApp.** When the time comes, we'll set up a secure way to share them.
 
