@@ -9,7 +9,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { coursePath } from "@/lib/course-links";
 function priceLabel(c: CourseData) {
-  return c.isFree ? "Free" : formatMoney(c.priceKes ?? c.price);
+  return c.isFree ? "Free" : formatMoney(c.price);
 }
 
 const LEVELS: ("All Levels" | Level)[] = ["All Levels", "Beginner", "Intermediate", "Advanced"];
@@ -41,11 +41,12 @@ export default function CoursesCatalogClient({ courses }: Props) {
 
   const filtered = useMemo(() => {
     return courses.filter((c) => {
+      const q = query.toLowerCase();
       const matchQuery =
-        !query ||
-        c.title.toLowerCase().includes(query.toLowerCase()) ||
-        c.instructor.name.toLowerCase().includes(query.toLowerCase()) ||
-        c.category.toLowerCase().includes(query.toLowerCase());
+        !q ||
+        c.title.toLowerCase().includes(q) ||
+        c.teachers.some((t) => t.toLowerCase().includes(q)) ||
+        c.category.toLowerCase().includes(q);
 
       const matchCategory = category === "All Categories" || c.category === category;
       const matchLevel = level === "All Levels" || c.level === level;
@@ -65,8 +66,8 @@ export default function CoursesCatalogClient({ courses }: Props) {
         <div className="bg-white border-b border-slate-100 py-14 text-center">
           <h1 className="text-4xl font-bold text-slate-900 mb-3">Explore Our Courses</h1>
           <p className="text-slate-500 max-w-md mx-auto text-sm leading-relaxed">
-            Master new skills with professional-grade curriculum designed for the modern era of
-            design, technology, and business.
+            Courses for beginner, intermediate and advanced learners. Buy one course, or a whole
+            level at once, and pay with M-Pesa or card.
           </p>
         </div>
 
@@ -254,26 +255,18 @@ export default function CoursesCatalogClient({ courses }: Props) {
             </div>
           )}
 
-          {/* Newsletter CTA */}
+          {/* Course request CTA */}
           <div className="mt-16 bg-[#0a1020] rounded-2xl px-8 py-14 text-center">
-            <p className="text-brand text-sm font-semibold mb-3">Stay in the loop</p>
-            <h2 className="text-3xl font-bold text-white mb-3">Stay ahead of the curve</h2>
+            <h2 className="text-3xl font-bold text-white mb-3">Looking for a course we don&apos;t have?</h2>
             <p className="text-slate-400 text-sm mb-8 max-w-md mx-auto">
-              Subscribe for early access to new courses, curated resources, and exclusive offers.
+              Tell us what you would like to learn.
             </p>
-            <form onSubmit={(e) => e.preventDefault()} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-              <input
-                type="email"
-                placeholder="Enter your email"
-                className="flex-1 bg-white text-slate-900 text-sm px-5 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/50"
-              />
-              <button
-                type="submit"
-                className="bg-brand text-white font-semibold text-sm px-6 py-3 rounded-lg hover:bg-brand-dark transition-colors shrink-0"
-              >
-                Subscribe Now
-              </button>
-            </form>
+            <Link
+              href="/contact"
+              className="inline-block bg-brand text-white font-semibold text-sm px-6 py-3 rounded-lg hover:bg-brand-dark transition-colors"
+            >
+              Suggest a course
+            </Link>
           </div>
         </div>
       </main>

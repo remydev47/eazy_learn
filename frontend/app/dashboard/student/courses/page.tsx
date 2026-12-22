@@ -7,6 +7,7 @@ import { moodleAPI } from "@/lib/moodle/client";
 import { courseThumbnail } from "@/lib/moodle/catalog";
 import StudentSidebar from "@/components/dashboard/StudentSidebar";
 import { learnPath, livePath } from "@/lib/course-links";
+import { htmlToText } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function MyCoursesPage() {
   const courses = raw.map((c, i) => ({
     id: c.id,
     slug: c.shortname,
-    title: c.fullname,
+    title: htmlToText(c.fullname),
     progress: typeof c.progress === "number" ? Math.round(c.progress) : 0,
     // The uploaded image through our proxy, else a local picture.
     image: courseThumbnail(c) ?? fallbackImages[i % fallbackImages.length],

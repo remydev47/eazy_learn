@@ -18,6 +18,7 @@ import type { MoodleCourse } from "@/lib/moodle/types";
 import { auth, signOut } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { coursePath, learnPath, livePath } from "@/lib/course-links";
+import { htmlToText } from "@/lib/text";
 
 // Always render with the signed-in user's live Moodle data.
 export const dynamic = "force-dynamic";
@@ -49,10 +50,6 @@ interface Deadline {
   title: string;
   due: string;
   urgent: boolean;
-}
-
-function stripHtml(html: string): string {
-  return html.replace(/<[^>]+>/g, "").trim();
 }
 
 function initialsOf(name: string): string {
@@ -87,8 +84,8 @@ function mapCourseForCard(
   return {
     id: course.id,
     slug: course.shortname,
-    title: course.fullname,
-    description: stripHtml(course.summary) || "No description provided.",
+    title: htmlToText(course.fullname),
+    description: htmlToText(course.summary) || "No description provided.",
     category: getCourseMetadata(course.shortname).category,
     progress,
     instructors: initials,
@@ -414,9 +411,6 @@ export default async function StudentDashboardPage() {
                       {recommended.shortDescription}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      <Badge variant="outline" className="text-xs font-medium border-slate-300 text-slate-600">
-                        {recommended.totalLessons} Sessions
-                      </Badge>
                       <Badge variant="outline" className="text-xs font-medium border-slate-300 text-slate-600">
                         {recommended.level}
                       </Badge>

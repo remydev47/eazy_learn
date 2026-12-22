@@ -10,9 +10,9 @@ import { canonicalOrigin } from './site-url'
 // Next merges metadata shallowly: a page's `openGraph` replaces the layout's whole
 // object, which is why pageMetadata() repeats the site name and locale.
 
-export const SITE_TITLE = `${BRAND.name} — Build Real Skills With Expert-Led Courses`
+export const SITE_TITLE = `${BRAND.name} — Online Tech Courses, Beginner to Advanced`
 export const SITE_DESCRIPTION =
-  'Industry-focused tech courses designed for career growth. Real-world projects, professional certifications, and a global community.'
+  'Tech courses for beginner, intermediate and advanced learners, with live classes online. Buy one course or a whole level, and pay with M-Pesa or card.'
 
 /** Open Graph wants "en_KE" where the brand locale is "en-KE". */
 export const OG_LOCALE = BRAND.locale.replace('-', '_')
@@ -59,9 +59,8 @@ export function courseDescription(course: CourseData): string {
 }
 
 // ── Structured data (schema.org JSON-LD) ─────────────────────────────────────
-// Only facts the site actually holds. Ratings, review and student counts and the
-// instructor are placeholders (lib/course-metadata.ts), so they stay out: search
-// engines treat made-up ratings as spam.
+// Only facts the site actually holds. There are no reviews or ratings yet; never add
+// made-up ones: search engines treat them as spam.
 
 export function organizationJsonLd() {
   return {
@@ -73,8 +72,9 @@ export function organizationJsonLd() {
   }
 }
 
-/** `price` is what the course page charges for this course on its own (0 when free). */
-export function courseJsonLd(course: CourseData, price: number, free: boolean) {
+/** The offer is the course on its own, at the price its course page charges. */
+export function courseJsonLd(course: CourseData) {
+  const free = course.isFree
   const url = absoluteUrl(coursePath(course.slug))
   return {
     '@context': 'https://schema.org',
@@ -90,7 +90,7 @@ export function courseJsonLd(course: CourseData, price: number, free: boolean) {
     offers: {
       '@type': 'Offer',
       category: free ? 'Free' : 'Paid',
-      price: free ? 0 : price,
+      price: free ? 0 : course.price,
       priceCurrency: BRAND.currency,
       url,
     },

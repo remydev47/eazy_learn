@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
 import StudentSidebar from "@/components/dashboard/StudentSidebar";
 import { nowSec } from "@/lib/request-time";
+import { htmlToText } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function AssignmentsPage() {
 
   const enrolled = await moodleAPI.getEnrolledCourses(session.user.moodleId).catch(() => []);
   const courseIds = enrolled.map((c) => c.id);
-  const courseName = new Map(enrolled.map((c) => [c.id, c.fullname]));
+  const courseName = new Map(enrolled.map((c) => [c.id, htmlToText(c.fullname)]));
   const now = nowSec();
 
   let items: { id: number; name: string; course: string; due: number; past: boolean }[] = [];
@@ -29,7 +30,7 @@ export default async function AssignmentsPage() {
       const resp = await moodleAPI.getUpcomingAssignments(courseIds);
       items = resp.courses.flatMap((c) =>
         c.assignments.map((a) => ({
-          id: a.id, name: a.name, course: courseName.get(c.id) ?? c.fullname,
+          id: a.id, name: a.name, course: courseName.get(c.id) ?? htmlToText(c.fullname),
           due: a.duedate, past: a.duedate > 0 && a.duedate < now,
         })),
       ).sort((a, b) => (a.due || Infinity) - (b.due || Infinity));

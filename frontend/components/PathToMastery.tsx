@@ -3,19 +3,19 @@ const steps = [
     number: "1",
     title: "Explore",
     description:
-      "Browse our catalog of 100+ expert-led courses. Filter by category, difficulty, or duration to find your perfect match.",
+      "Browse the catalog and filter by level or topic. Each course page lists its sections and lessons before you pay.",
   },
   {
     number: "2",
-    title: "Enroll & Learn",
+    title: "Enrol",
     description:
-      "Purchase once, access forever. Work through structured modules at your own pace with video lectures, quizzes, and hands-on projects.",
+      "Pay once with M-Pesa or card, for one course or a whole level. Free courses take one click. There's no subscription.",
   },
   {
     number: "3",
-    title: "Earn Your Certificate",
+    title: "Learn",
     description:
-      "Complete the course and receive a verifiable certificate. Share it on LinkedIn or attach it directly to your job applications.",
+      "Open your lessons in the course player, join live classes in the browser, and follow your progress on your dashboard.",
   },
 ];
 
@@ -24,10 +24,10 @@ export default function PathToMastery() {
     <section className="py-20 bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-14">
-          <p className="text-xs font-semibold tracking-widest text-blue-600 uppercase mb-2">
+          <p className="text-xs font-semibold tracking-widest text-brand uppercase mb-2">
             How It Works
           </p>
-          <h2 className="text-3xl font-bold text-slate-900">Your Path to Mastery</h2>
+          <h2 className="text-3xl font-bold text-slate-900">From Browsing to Learning</h2>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
@@ -36,7 +36,7 @@ export default function PathToMastery() {
               key={step.number}
               className="bg-white rounded-xl p-7 border border-slate-100 flex flex-col gap-4"
             >
-              <div className="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-base shrink-0">
+              <div className="w-10 h-10 bg-brand text-white rounded-full flex items-center justify-center font-bold text-base shrink-0">
                 {step.number}
               </div>
               <div>

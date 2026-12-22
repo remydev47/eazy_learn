@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user; Phase 2 started: sitemap, robots.txt, page and course metadata, structured data, and the Moodle course thumbnails Next 16 refused; course pages fixed for hidden courses, short names that need encoding, and uploaded images on the dashboards; dead code removed)
+> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user; Phase 2 started: sitemap, robots.txt, page and course metadata, structured data, and the Moodle course thumbnails Next 16 refused; course pages fixed for hidden courses, short names that need encoding, and uploaded images on the dashboards; dead code removed; misleading copy removed, course pages list the real lessons, and the player no longer shows what Moodle hides)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -22,9 +22,10 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 ### Public site
 | Area | State |
 |---|---|
-| Home, About, Instructors, Resources, Events, Demos, Privacy, Terms, 404 | Static content (instructors, testimonials, events and demos come from `lib/*.ts`) |
+| Home, About, Events, Demos, Privacy, Terms, 404 | Static content (events and demo videos come from `lib/events.ts` and `lib/demos.ts`). The copy states only what the platform does: no ratings, learner counts, logos, testimonials or team until the owner supplies real ones |
+| Instructors `/instructors` | **Live:** each course's teachers (Moodle course contacts) with the courses they teach. Cached (ISR) with the catalog |
 | Contact | Form sends email via `/api/contact` (rate-limited, CAPTCHA) |
-| Catalog `/courses`, detail `/courses/[slug]` | **Live** from Moodle; level from the course's category; thumbnails via `/api/course-image`. Cached (ISR), refreshed every 30s |
+| Catalog `/courses`, detail `/courses/[slug]` | **Live** from Moodle; level from the course's category; thumbnails via `/api/course-image`; the course page lists the real sections and lesson titles. Cached (ISR), refreshed every 30s |
 | Pricing `/pricing` | **Live** prices from `pricing_config` (tiers + per-course). Cached (ISR) for 30s; saving prices expires the cache at once |
 
 ### Accounts
@@ -41,7 +42,7 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 |---|---|
 | Checkout (single course or tier) | **Live.** Paystack init → callback and webhook → `fulfillPayment()` (checks amount and currency, idempotent) → Moodle enrolment. If Moodle or Paystack is down, checkout refuses (503) rather than price from defaults, and the webhook answers 503 so Paystack retries until enrolment completes. The buyer gets an emailed receipt (once per payment) |
 | Free courses | **Live.** `/api/enroll/free` (free list in `pricing_config`) |
-| Course player `/learn/[slug]` | **Live.** `core_course_get_contents`, sanitized HTML, files proxied via `/api/course-file` |
+| Course player `/learn/[slug]` | **Live.** `core_course_get_contents`, sanitized HTML, files proxied via `/api/course-file`. Leaves out what Moodle hides from students, and activities that need a Moodle login |
 | Live classes `/live/[slug]` | **Live.** Jitsi room per course (enrolled users only) |
 
 ### Dashboards
@@ -93,7 +94,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 - [x] Payment retries: the webhook answers 503 when fulfilment didn't finish (it used to answer 200, so Paystack never retried and the buyer stayed unenrolled). An unknown reference is permanent; a failed "already enrolled?" lookup retries instead of enrolling on a guess. The callback page shows "Confirming your payment" instead of "Payment not completed".
 - [x] Error pages: `app/error.tsx` (navbar, "Try again" via `retry()`, a reference that matches the server log) and `app/global-error.tsx`
 - [x] Rendering: `auth()` is out of the root layout, so caching works. `/`, `/courses`, `/courses/[slug]` and `/pricing` are ISR (30s), `/events` 5 minutes (was `force-dynamic`), the other public pages static. The session loads in the browser; the navbar shows a placeholder until it arrives and refetches it after login. `loading.tsx` for `/dashboard` and `/learn/[slug]`. Saving prices expires the `pricing` cache tag at once (before, the editor and checkout could read the old prices for 30s). **`use cache` deferred:** Cache Components replaces every `dynamic`/`revalidate` export (24 here) in one migration, and pays off with the plugin's cache-invalidation events, so it moves to the Moodle-dependent list below.
-- [x] Brand config: `lib/brand.ts` holds the name, wordmark, domain, support email, currency, locale, time zone and primary colour. Money, numbers and dates go through its `formatMoney`, `formatNumber` and `formatDate`, which always pass the brand locale and time zone. Prices read "Ksh 4,000" whatever the visitor's browser language (no hydration mismatch), and dates are Nairobi dates although Vercel runs in UTC (a 6 pm event used to show as 15:00). The colour reaches Tailwind as the `brand` token (`bg-brand`, `hover:bg-brand-dark`, `bg-brand-light`); the charts and emails use it directly. The static dashboard mock-ups now show KES instead of dollars. Sample content (`lib/events.ts`, `lib/demos.ts`, testimonials, instructor bios) keeps its own wording
+- [x] Brand config: `lib/brand.ts` holds the name, wordmark, domain, support email, currency, locale, time zone, primary colour and footer social links (each shown only once it has a URL). Money, numbers and dates go through its `formatMoney`, `formatNumber` and `formatDate`, which always pass the brand locale and time zone. Prices read "Ksh 4,000" whatever the visitor's browser language (no hydration mismatch), and dates are Nairobi dates although Vercel runs in UTC (a 6 pm event used to show as 15:00). The colour reaches Tailwind as the `brand` token (`bg-brand`, `hover:bg-brand-dark`, `bg-brand-light`); the charts and emails use it directly. The static dashboard mock-ups now show KES instead of dollars. Sample content (`lib/events.ts`, `lib/demos.ts`, testimonials, instructor bios) keeps its own wording
 - [x] Error monitoring (Sentry), off until a DSN is set. With no DSN the build isn't wrapped and the SDK isn't in the browser bundle at all. With one, Sentry gets uncaught browser and server errors, every server `console.error` as an issue tagged with its `[scope]` (handled failures such as Moodle down, enrolment, receipts and webhooks are logged that way), server warnings and errors as logs, and 10% of requests as traces. Nothing personal or secret leaves: no request bodies, cookies, IPs or local variables; tokens in URLs, JWTs, the server's secret values, Paystack keys and emails are replaced first (`lib/monitoring.ts`). Auth.js no longer logs a wrong password as an error, so it doesn't open an issue each time
 - [x] Dependency advisories (Dec 2026): new high-severity advisories in `domutils` (under `sanitize-html`, which cleans course HTML) and `es-toolkit` (under `recharts`) would have failed CI's audit. Fixed with `npm audit fix`: in-range updates only, no change to `package.json`
 - [x] Payment receipts by email: item, amount, date, reference and the courses unlocked, with a "Start learning" link. Sent once per payment after the response (`after()`), deduplicated across the callback and the webhook (`lib/once.ts`; shared across instances once Upstash is set). Best effort: a failed send is logged, not retried. The Gmail transport now times out (10s connect, 20s socket) instead of nodemailer's 2 and 10 minute defaults.
@@ -106,7 +107,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
   - role lookup in one call;
   - SQL aggregates for the admin stats and the instructor's class completion;
   - an orders table;
-  - course custom fields for price, level, duration and instructor (replacing `course-metadata.ts` and `pricing_config`);
+  - course custom fields for price, level and a "What you'll learn" list (replacing the defaults in `course-metadata.ts` and `pricing_config`);
   - event observers for cache invalidation.
 - [ ] **Payments:** create an order before checkout and verify against it; a reconciliation job.
 - [ ] **Playwright** for signup → verify → buy (Paystack test mode) → learn.
@@ -124,7 +125,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 - [x] **Search and sharing** (on `feat/phase-1-foundation`):
   - Every public page has its own title, description and canonical link, plus a share preview (Open Graph and Twitter tags). Before, every page had the home page's title.
   - Course pages take these from Moodle: the summary becomes the description, and the course image becomes the share picture. They also carry schema.org `Course` data with the real price.
-  - The home page carries `Organization` data. Google no longer shows course rich results (it dropped them in 2025); Bing and AI search tools still read the data. Ratings, student counts and instructors stay out of it while they're placeholders.
+  - The home page carries `Organization` data. Google no longer shows course rich results (it dropped them in 2025); Bing and AI search tools still read the data. It has no ratings or reviews: there are none yet.
   - `/sitemap.xml` lists the public pages and every visible course, with images, and refreshes with the catalog.
   - `/robots.txt` keeps crawlers out of the API, the dashboards, the course player, live rooms and `/profile`. Vercel previews block everything.
   - The password-reset, verify and payment pages and the `/demo` preview are `noindex`.
@@ -135,9 +136,16 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
   - **Hidden courses:** a course hidden in Moodle used to open at its direct link and could be bought or enrolled in for free there. It is now a 404 on its course page, and checkout and free enrolment refuse it. In the player and the live room, staff still get in, as in Moodle. Enrolled learners are told the course is closed for now and keep their enrolment; anyone else gets a 404.
   - **Short names that need URL-encoding** (a space, "#", "%"): their pages used to 404, because Next passes the route param still encoded at request time. The param is now decoded, and every course link is encoded (`lib/course-links.ts`). This also covers a cached page refreshing in the background, which used to turn such a course into a 404 once its 30s window passed. Live-room names keep only letters, digits, "_", "." and "-". Rooms for names made of those (all lowercase-with-hyphens names) are unchanged.
   - **Dashboard images:** the student and instructor dashboards passed Moodle's own image URL to `next/image`, which allows no remote host, so a course with an uploaded image would break the page. They now use the same thumbnail proxy as the catalog (`courseThumbnail()`), and fall back to a local picture when the course has none.
-- [ ] **Course pages:** real lesson titles and instructors; a generated share image for pages that have none (only course pages have one today).
+- [x] **Remove misleading copy** (on `feat/phase-1-foundation`):
+  - Removed: the hero's "4.8 · rated by 12,000+ students", "4k+ hours" and "12,000+ enrolled", the fake progress card with a made-up instructor, the "Trusted by" logos (Google, Microsoft and others) and the three invented testimonials. Also the About page's figures (84,000+ learners, 1,200+ courses), its "Since 2022" story and fictional team, and the instructors page's invented people at real companies, ratings and student counts.
+  - Course pages: no more "Top rated course 2024", student count, "Multi-language support", "Verified certificate", "on-demand video", "downloadable resources", the made-up "What you'll learn" list or the "Session 1…8, 1.25 hr live" curriculum. They now show the course's real sections and lesson titles from Moodle, counts taken from them, and only what every course has.
+  - Certificates and session recordings (promised on the home and pricing pages) don't exist, so the copy no longer offers them. The "Pro subscription" card, "MOST POPULAR" badge, "highest-rated" and "100+ courses" are gone too.
+  - `/resources` (downloads that went nowhere) is removed, with its footer and 404-page links; so are the blog teasers on `/demos` that led nowhere, a made-up success story, the catalog's newsletter form that saved nothing, and footer social icons that linked to "#" (they come back once `BRAND.social` has URLs).
+  - `/instructors` now lists the real teachers from Moodle.
+  - Moodle names and summaries are decoded before display (`htmlToText()`): "Q&A" used to show as "Q&amp;A", and summaries showed "&nbsp;".
+- [x] **Course pages: real lesson titles and instructors** (the teachers are on `/instructors`; the course page keeps no instructor section, at the client's request).
+- [ ] **Share image:** a generated default for pages that have none (only course pages have one today).
 - [ ] **Engagement:** certificates, badges, reminder emails, calendar, notifications.
-- [ ] **Remove misleading copy:** "downloadable resources", placeholder ratings, placeholder instructors.
 
 ### Phase 3: instructor and admin
 - [ ] Build out or hide the static instructor sub-pages and the admin analytics, logs and settings pages
@@ -154,7 +162,8 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | A price change between checkout and payment | The legitimate payment is refused (logged) and needs manual enrolment | Phase 1 orders table |
 | Rate limits use in-memory counters without Upstash | Each serverless instance counts separately | Set the Upstash env vars |
 | Moodle image `bitnamilegacy/moodle:latest` | No security patches | Phase 1: Moodle 5.3 LTS |
-| Placeholder instructors and metadata (`lib/course-metadata.ts`, `lib/instructors.ts`); demo names and emails on static dashboard pages | Looks real but isn't | Phases 2–3 |
+| Demo names and emails on static dashboard pages | Looks real but isn't | Phase 3 |
+| Moodle's "Restrict access" rules (dates, completion, groups) aren't applied: the service token sees past them | A restricted lesson shows in the player and the course page's list | Per-user tokens (Phase 1) |
 | Instructor overview "Avg. Completion" shows "—" | No class-average completion yet | Phase 1 plugin aggregates |
 | The sample events in `lib/events.ts` are all in the past | `/events` shows "No upcoming events right now", but stays in the navbar | Owner: real event dates, or hide the page |
 | npm audit: 2 moderate (`@tailwindcss/typography` → `postcss-selector-parser`) | Build-time only | Wait for an upstream fix |
@@ -200,6 +209,10 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | 2026-12-23 | Course pages against a fake Moodle with sign-in (a hidden course; short names `no summary`, `100%-python`, `c# basics`; a course added after the build; an uploaded image) and a production server: encoded URLs reach the prerendered pages and the canonical links match; the course added later renders on demand with one Moodle lookup for page and metadata; a background refresh looks up the decoded name and keeps the page; the hidden course is a 404 and is left out of the catalog and the sitemap; free enrolment and checkout refuse it with 404 and nothing is enrolled | Pass |
 | 2026-12-23 | Same server, signed in as an enrolled student, an instructor and a user enrolled in nothing: on the hidden course the student is told it's closed, the instructor gets in, the other user gets a 404; encoded names open in the player and live room for the enrolled; the room for `intro-python` is the same as before and new names give valid room names; signed-out visitors go to sign-in with an encoded `callbackUrl`; the three dashboards load with the uploaded image through the proxy (a real PNG; Moodle got the token, the browser never did) and encoded links | Pass |
 | 2026-12-23 | A request whose path holds a malformed escape (`/courses/100%-python`, typed by hand) | Next answers 500 itself, before any app code. The site's links send `100%25-python`, which works |
+| 2026-12-23 | Production build and server against a fake Moodle with course contents (a hidden section, a hidden file, an activity not shown on the course page, quizzes, a forum, a label, a video file, a PDF, YouTube and plain links, a section without a name, names escaped as Moodle sends them) and course contacts: the course page lists 7 lessons in 2 sections with 2 videos, and nothing hidden, no quizzes, forum or label. An empty course says its lesson list is coming. Every public page is free of the removed claims, `/resources` is a 404 and out of the sitemap, `/instructors` lists the two teachers with their courses (an HTML name is escaped), and "Q&amp;A" and "&nbsp;" display decoded in titles, summaries and structured data | Pass |
+| 2026-12-23 | Same server, signed in as an enrolled student: the player shows the label, section summary, page, files and the YouTube embed, and none of the hidden section, hidden file, stealth activity, quizzes or forum; the student dashboard renders (no "Sessions" badge) | Pass |
+| 2026-12-23 | Headless Edge: home, About, Instructors and a course page render with no console errors; the outline opens and closes | Pass |
+| 2026-12-23 | `htmlToText()`: 12 cases (named and numeric entities, double escapes, tags, line breaks, invalid code points, empty input) | Pass |
 | 2026-12-23 | The live site in Google Search Console and a share preview on WhatsApp | **Not run**: needs the deployed domain and the owner's Search Console access |
 | 2026-12-22 | Against a fake Moodle: save a tier price as admin → the cached `/pricing` page goes HIT → MISS and shows the new price on the next request; the editor reads it at once | Pass |
 | 2026-12-22 | Production server, Moodle unreachable: `/courses`, `/pricing`, `/courses/[slug]` answer 500 with the error page (checked in headless Edge: message, "Try again", reference matching the server log); `/`, `/about`, `/events` 200 with the featured strip hidden | Pass |

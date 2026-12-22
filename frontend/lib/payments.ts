@@ -1,7 +1,8 @@
 import 'server-only'
 import { verifyTransaction, PaystackNotFoundError, type PaystackVerifyResult } from './paystack'
 import { moodleAPI } from './moodle/client'
-import { getCatalog, mapMoodleCourse } from './moodle/catalog'
+import { courseLevel, getCatalog } from './moodle/catalog'
+import { htmlToText } from './text'
 import { getTierById } from './tiers'
 import { getPricing, coursePrice, tierPrice } from './pricing'
 import { siteOrigin } from './site-url'
@@ -107,9 +108,9 @@ export async function fulfillPayment(reference: string, origin?: string): Promis
     try {
       // Price by the course's real level in Moodle, not by anything in metadata.
       const { courses } = await moodleAPI.getCoursesByField('id', String(courseId), { revalidate: 0 })
-      if (!courses?.[0]) return { ok: false, reason: `course ${courseId} not found` }
-      const course = mapMoodleCourse(courses[0])
-      const short = underpaymentReason(tx, coursePrice(pricing, course.level))
+      const course = courses?.[0]
+      if (!course) return { ok: false, reason: `course ${courseId} not found` }
+      const short = underpaymentReason(tx, coursePrice(pricing, courseLevel(course)))
       if (short) {
         console.error('[payments] refused course payment:', short, reference)
         return { ok: false, reason: short }
@@ -125,7 +126,7 @@ export async function fulfillPayment(reference: string, origin?: string): Promis
       await moodleAPI.enrolUser(userId, courseId)
       // A fresh enrol (replays returned above), so this is the one place for one-time
       // side effects such as the receipt.
-      return { ok: true, enrolled: 1, userId, receipt: receiptFor(tx, reference, course.title, [course.title], 0, origin) }
+      return { ok: true, enrolled: 1, userId, receipt: receiptFor(tx, reference, htmlToText(course.fullname), [htmlToText(course.fullname)], 0, origin) }
     } catch (err) {
       console.error('[payments] course enrol failed:', err)
       return { ok: false, reason: 'enrolment failed', retryable: true }
@@ -144,7 +145,7 @@ export async function fulfillPayment(reference: string, origin?: string): Promis
   }
 
   const catalog = await getCatalog()
-  const courses = catalog.filter((c) => c.level === tier.level && c.moodleId)
+  const courses = catalog.filter((c) => c.level === tier.level)
   if (courses.length === 0) return { ok: false, reason: `no courses for tier ${tier.id}`, tier: tier.id }
 
   // Idempotency + self-healing: only enrol the courses they don't already have.
@@ -152,14 +153,14 @@ export async function fulfillPayment(reference: string, origin?: string): Promis
   // completes the rest. A failed lookup throws (retry later), as above.
   const enrolledCourses = await moodleAPI.getEnrolledCourses(userId, { revalidate: 0 })
   const enrolledIds = new Set(enrolledCourses.map((c) => c.id))
-  const toEnrol = courses.filter((c) => !enrolledIds.has(c.moodleId!))
+  const toEnrol = courses.filter((c) => !enrolledIds.has(c.moodleId))
   if (toEnrol.length === 0) return { ok: true, tier: tier.id, enrolled: 0, userId, alreadyProcessed: true }
 
   let enrolled = 0
   const added: string[] = []
   for (const course of toEnrol) {
     try {
-      await moodleAPI.enrolUser(userId, course.moodleId!)
+      await moodleAPI.enrolUser(userId, course.moodleId)
       enrolled++
       added.push(course.title)
     } catch (err) {

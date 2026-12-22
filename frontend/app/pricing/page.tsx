@@ -22,15 +22,15 @@ const faqs = [
   },
   {
     q: "What payment methods can I use?",
-    a: "M-Pesa and all major cards (Visa, Mastercard), in Kenyan Shillings, via Paystack — the same secure checkout used by leading Kenyan businesses.",
+    a: "M-Pesa and cards (Visa, Mastercard), in Kenyan Shillings, through Paystack's secure checkout. You're enrolled as soon as the payment goes through.",
   },
   {
-    q: "Do I get a certificate?",
-    a: "Yes — you receive a certificate of completion for each course you finish.",
+    q: "Can I buy just one course?",
+    a: "Yes. Every course page has its own price, and buying a level later still enrols you in the rest of that level's courses.",
   },
   {
     q: "Is access time-limited?",
-    a: "No. Once you buy a tier you keep access to its courses, including any live-session recordings.",
+    a: "No. Once you buy a course or a tier, you keep access to those courses.",
   },
 ];
 
@@ -63,7 +63,7 @@ export default async function PricingPage() {
                   {tier.highlight && (
                     <div className="flex justify-center -mb-px z-10 relative">
                       <span className="bg-brand text-white text-xs font-bold px-5 py-1.5 rounded-full">
-                        MOST POPULAR
+                        RECOMMENDED
                       </span>
                     </div>
                   )}

@@ -8,19 +8,12 @@ import { coursePath, learnPath, livePath, slugFromParam } from "@/lib/course-lin
 import CourseUnavailable from "@/components/CourseUnavailable";
 import { rewriteAndSanitize } from "@/lib/moodle/html";
 import type { CourseModule } from "@/lib/moodle/types";
+import { learnerSections, sectionTitle, videoEmbedUrl } from "@/lib/moodle/contents";
 import NoContextMenu from "@/components/learn/NoContextMenu";
 
 export const dynamic = "force-dynamic";
 
 const proxy = (fileurl: string) => `/api/course-file?url=${encodeURIComponent(fileurl)}`;
-
-function ytEmbed(url: string): string | null {
-  const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]+)/);
-  if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
-  const vim = url.match(/vimeo\.com\/(\d+)/);
-  if (vim) return `https://player.vimeo.com/video/${vim[1]}`;
-  return null;
-}
 
 function ModuleView({ m }: { m: CourseModule }) {
   if (m.modname === "label" || m.modname === "page") {
@@ -78,7 +71,7 @@ function ModuleView({ m }: { m: CourseModule }) {
 
   if (m.modname === "url" && m.contents?.[0]?.fileurl) {
     const ext = m.contents[0].fileurl;
-    const embed = ytEmbed(ext);
+    const embed = videoEmbedUrl(ext);
     return (
       <div className="space-y-2">
         <p className="font-semibold text-slate-800 flex items-center gap-2"><Video className="w-4 h-4 text-brand" />{m.name}</p>
@@ -136,21 +129,11 @@ export default async function LearnPage({ params }: { params: Promise<{ slug: st
     );
   }
 
-  // Modules that require a Moodle login (quizzes, assignments, forums, etc.) are
-  // hidden: this platform doesn't use Moodle for assessment and learners have no
-  // Moodle session, so those links would only lead to a dead login wall.
-  const MOODLE_ONLY = new Set([
-    "forum", "quiz", "assign", "workshop", "choice", "feedback",
-    "survey", "chat", "lesson", "scorm", "wiki", "glossary", "data",
-  ]);
-
-  // Always fresh — content uploaded in Moodle appears immediately (no cache).
-  const sections = (await moodleAPI.getCourseContents(course.moodleId, { revalidate: 0 }).catch(() => []))
-    .map((s) => ({
-      ...s,
-      modules: (s.modules ?? []).filter((m) => !MOODLE_ONLY.has(m.modname)),
-    }))
-    .filter((s) => s.modules.length > 0 || (s.summary?.trim() ?? "") !== "");
+  // What learners may see (lib/moodle/contents.ts): nothing hidden in Moodle, and no
+  // activities that need a Moodle login (quizzes, assignments, forums...). Always
+  // fresh, so content added in Moodle shows at once. An outage shows the error page
+  // rather than an empty course.
+  const sections = learnerSections(await moodleAPI.getCourseContents(course.moodleId, { revalidate: 0 }));
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -175,7 +158,7 @@ export default async function LearnPage({ params }: { params: Promise<{ slug: st
             {sections.map((s) => (
               <section key={s.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden">
                 <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-                  <h2 className="font-bold text-slate-900">{s.name || `Section ${s.section}`}</h2>
+                  <h2 className="font-bold text-slate-900">{sectionTitle(s)}</h2>
                 </div>
                 <div className="p-6 space-y-6">
                   {(s.summary?.trim() ?? "") !== "" && (

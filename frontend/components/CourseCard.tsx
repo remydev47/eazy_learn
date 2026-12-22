@@ -48,7 +48,7 @@ export default function CourseCard({ course, variant = "grid" }: Props) {
           <span className="text-sm font-bold text-slate-900">
             {course.isFree
               ? <span className="text-emerald-600">Free</span>
-              : formatMoney(course.priceKes ?? course.price)}
+              : formatMoney(course.price)}
           </span>
           <a
             href={courseUrl}

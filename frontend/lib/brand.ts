@@ -11,8 +11,8 @@
  *   uses the machine's defaults: the server (UTC on Vercel) and the visitor's browser
  *   would then disagree, showing the wrong times and breaking hydration.
  *
- * Marketing copy and sample content (testimonials, events, demos, instructors) also
- * mention the brand and are written per brand; rewrite them for a new one.
+ * Marketing copy and sample content (events, demos) also mention the brand and are
+ * written per brand; rewrite them for a new one.
  */
 export const BRAND = {
   name: 'KodeClass',
@@ -25,6 +25,12 @@ export const BRAND = {
   currency: 'KES',
   colors: {
     primary: '#1A6EF5',
+  },
+  /** Profile links for the footer. Only the ones set are shown. */
+  social: {
+    x: '' as string,
+    linkedin: '' as string,
+    youtube: '' as string,
   },
 } as const
 

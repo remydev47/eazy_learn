@@ -12,7 +12,6 @@ const PAGES = [
   "/events",
   "/about",
   "/instructors",
-  "/resources",
   "/demos",
   "/contact",
   "/privacy",

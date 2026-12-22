@@ -24,6 +24,7 @@ import { auth, signOut } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
 import { courseThumbnail } from "@/lib/moodle/catalog";
 import type { MoodleCourse, MoodleUser } from "@/lib/moodle/types";
+import { htmlToText } from "@/lib/text";
 
 const navItems = [
   { label: "Dashboard", href: "/dashboard/instructor", icon: LayoutDashboard, active: true },
@@ -88,7 +89,7 @@ async function getTaughtCourses(
 
       taught.push({
         id: course.id,
-        title: course.fullname,
+        title: htmlToText(course.fullname),
         tags: [course.shortname.split("-")[0] || "General", "Live cohort"],
         enrolled: students.length,
         completion,

@@ -21,11 +21,11 @@ export default async function FeaturedCourses() {
         <div className="flex items-end justify-between mb-10">
           <div>
             <p className="text-xs font-semibold tracking-widest text-brand uppercase mb-2">
-              Top Picks
+              Start Here
             </p>
             <h2 className="text-3xl font-bold text-slate-900">Featured Courses</h2>
             <p className="text-slate-500 mt-2 text-sm">
-              Start your journey with our highest-rated professional programs.
+              A few courses to give you a feel for the catalog.
             </p>
           </div>
           <Link

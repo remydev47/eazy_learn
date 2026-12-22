@@ -53,6 +53,10 @@ export interface CourseModule {
   url?: string // Moodle activity URL (for interactive modules)
   description?: string
   contents?: CourseModuleContent[]
+  /** 0 when hidden from students. The service account sees hidden activities too. */
+  visible?: number
+  /** 0 when "available but not shown on course page" (stealth). */
+  visibleoncoursepage?: number
 }
 
 export interface CourseSection {
@@ -60,6 +64,8 @@ export interface CourseSection {
   name: string
   section: number
   summary?: string
+  /** 0 when hidden from students. The service account sees hidden sections too. */
+  visible?: number
   modules: CourseModule[]
 }
 

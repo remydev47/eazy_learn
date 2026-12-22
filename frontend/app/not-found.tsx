@@ -7,7 +7,6 @@ export default function NotFound() {
   const links = [
     { label: "Browse Courses",    href: "/courses"     },
     { label: "Meet Instructors",  href: "/instructors" },
-    { label: "Free Resources",    href: "/resources"   },
     { label: "Pricing",           href: "/pricing"     },
     { label: `About ${BRAND.name}`,    href: "/about"       },
     { label: "Contact us",        href: "/contact"     },

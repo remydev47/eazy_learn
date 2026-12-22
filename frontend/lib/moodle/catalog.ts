@@ -8,8 +8,9 @@ import { toTokenFileUrl } from './files'
 import type { MoodleCourse } from './types'
 import { getCourseMetadata, KNOWN_SHORTNAMES } from '../course-metadata'
 import type { CourseData, Level } from '../courses'
-import { getPricing, coursePrice, isFree } from '../pricing'
+import { getPricing, coursePrice, isFree, type PricingConfig } from '../pricing'
 import { isBuildPhase } from '../build-phase'
+import { htmlToText } from '../text'
 
 const FRONTPAGE_COURSE_ID = 1 // Moodle's built-in "Site" course — never in the catalog.
 const KNOWN = new Set(KNOWN_SHORTNAMES)
@@ -40,66 +41,37 @@ export function courseThumbnail(course: Pick<MoodleCourse, 'overviewfiles' | 'co
   return `/api/course-image?url=${encodeURIComponent(url)}`
 }
 
-function stripHtml(html: string): string {
-  return html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
-}
-
 function shortDescriptionFrom(summary: string, maxLen = 180): string {
-  const plain = stripHtml(summary)
+  const plain = htmlToText(summary)
   if (plain.length <= maxLen) return plain
   return plain.slice(0, maxLen).replace(/[\s,.;:!?]+\S*$/, '') + '…'
 }
 
-/** Convert a Moodle course + demo metadata into the existing CourseData shape. */
-export function mapMoodleCourse(course: MoodleCourse): CourseData {
+/** A course's level, which sets its price: from its Moodle category, else the seed defaults. */
+export function courseLevel(course: Pick<MoodleCourse, 'shortname' | 'categoryname'>): Level {
+  return levelFromCategory(course.categoryname) ?? getCourseMetadata(course.shortname).level
+}
+
+/** A Moodle course as the public pages show it, priced from the pricing store. */
+function mapMoodleCourse(course: MoodleCourse, pricing: PricingConfig): CourseData {
   const meta = getCourseMetadata(course.shortname)
-  // Self-service overrides read straight from Moodle:
-  //  • level  → the course's Moodle category (drives price)
-  //  • image  → the uploaded course image (falls back to a placeholder)
-  //  • category badge → topical label for known courses, else the Moodle category
-  const level = levelFromCategory(course.categoryname) ?? meta.level
-  const image = courseThumbnail(course) ?? meta.image
+  const level = courseLevel(course)
+  // The seeded courses sit in level categories, so they keep a topical label instead.
   const category = KNOWN.has(course.shortname)
     ? meta.category
-    : (course.categoryname?.trim() || meta.category)
-  const overview = stripHtml(course.summary) || category
+    : (htmlToText(course.categoryname) || meta.category)
   return {
     id: course.id,
     slug: course.shortname,
-    title: course.fullname,
+    title: htmlToText(course.fullname),
     shortDescription: shortDescriptionFrom(course.summary),
-    overview,
-    whatYouLearn: [
-      `Master the fundamentals of ${category.toLowerCase()}`,
-      `Apply what you learn in ${meta.totalSessions} live sessions`,
-      'Build a portfolio project you can show employers',
-      'Get feedback from a working instructor every week',
-      'Hands-on assignments with real-world context',
-      'Certificate of completion when you finish',
-    ],
-    instructor: meta.instructor,
+    overview: htmlToText(course.summary) || category,
     category,
     level,
-    rating: meta.rating,
-    reviewCount: meta.reviewCount,
-    studentCount: meta.studentCount,
-    duration: `${meta.totalSessions} sessions · ~${meta.durationHours} hours`,
-    totalLessons: meta.totalSessions,
-    price: meta.priceKes,
-    originalPrice: meta.originalPriceKes,
-    image,
-    // Curriculum is placeholder for the demo. Real lesson structure would come
-    // from `core_course_get_contents` (per-course sections + modules).
-    curriculum: [
-      {
-        title: 'Course Sessions',
-        lessons: Array.from({ length: Math.min(meta.totalSessions, 8) }, (_, i) => ({
-          title: `Session ${i + 1}`,
-          duration: '1.25 hr live',
-          type: 'video' as const,
-        })),
-      },
-    ],
+    price: coursePrice(pricing, level),
+    isFree: isFree(pricing, course.shortname),
+    image: courseThumbnail(course) ?? meta.image,
+    teachers: (course.contacts ?? []).map((c) => htmlToText(c.fullname)).filter(Boolean),
     moodleId: course.id,
   }
 }
@@ -119,13 +91,7 @@ export async function getCatalog(): Promise<CourseData[]> {
     ])
     return (result.courses ?? [])
       .filter((c) => c.id !== FRONTPAGE_COURSE_ID && c.visible !== 0)
-      .map(mapMoodleCourse)
-      .map((c) => ({
-        ...c,
-        priceKes: coursePrice(pricing, c.level),
-        isFree: isFree(pricing, c.slug),
-        price: coursePrice(pricing, c.level),
-      }))
+      .map((c) => mapMoodleCourse(c, pricing))
   } catch (err) {
     if (!isBuildPhase()) throw err
     console.error('[catalog] getCatalog failed during build; using an empty catalog:', err)
@@ -149,14 +115,7 @@ const lookupCourseBySlug = cache(async (slug: string): Promise<CourseBySlug | nu
     ])
     const course = result.courses?.[0]
     if (!course || course.id === FRONTPAGE_COURSE_ID) return null
-    const mapped = mapMoodleCourse(course)
-    return {
-      ...mapped,
-      priceKes: coursePrice(pricing, mapped.level),
-      price: coursePrice(pricing, mapped.level),
-      isFree: isFree(pricing, mapped.slug),
-      hidden: course.visible === 0,
-    }
+    return { ...mapMoodleCourse(course, pricing), hidden: course.visible === 0 }
   } catch (err) {
     if (!isBuildPhase()) throw err
     console.error('[catalog] course lookup failed during build:', err, { slug })

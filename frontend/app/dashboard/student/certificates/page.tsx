@@ -4,6 +4,7 @@ import { Award } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
 import StudentSidebar from "@/components/dashboard/StudentSidebar";
+import { htmlToText } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export default async function CertificatesPage() {
               {completed.map((c) => (
                 <div key={c.id} className="bg-white border border-slate-200 rounded-xl p-6">
                   <Award className="w-8 h-8 text-amber-500 mb-3" />
-                  <h3 className="font-bold text-slate-900 mb-1">{c.fullname}</h3>
+                  <h3 className="font-bold text-slate-900 mb-1">{htmlToText(c.fullname)}</h3>
                   <p className="text-xs text-emerald-600 font-semibold mb-4">Completed</p>
                   <a href={`${moodleUrl}/course/view.php?id=${c.id}`} className="text-sm font-semibold text-brand hover:underline">
                     View certificate →
