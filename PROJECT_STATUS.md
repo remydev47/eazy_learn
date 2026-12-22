@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user; Phase 2 started: sitemap, robots.txt, page and course metadata, structured data, and the Moodle course thumbnails Next 16 refused; course pages fixed for hidden courses, short names that need encoding, and uploaded images on the dashboards; dead code removed; misleading copy removed, course pages list the real lessons, and the player no longer shows what Moodle hides; a default share image for every page)
+> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user; Phase 2 started: sitemap, robots.txt, page and course metadata, structured data, and the Moodle course thumbnails Next 16 refused; course pages fixed for hidden courses, short names that need encoding, and uploaded images on the dashboards; dead code removed; misleading copy removed, course pages list the real lessons, and the player no longer shows what Moodle hides; a default share image for every page; dashboard pages with made-up data are labelled and out of the menus)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -46,11 +46,11 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 | Live classes `/live/[slug]` | **Live.** Jitsi room per course (enrolled users only) |
 
 ### Dashboards
-| Dashboard | Live (Moodle data) | Static UI only (mock data) |
+| Dashboard | Live (Moodle data) | Sample data only: marked with a "Sample data" notice, left out of the menus, linked from `/demo` |
 |---|---|---|
-| Student | overview, courses, assignments, schedule, certificates | settings (use `/profile` instead); help (static FAQ by design) |
-| Instructor | overview | courses, students, analytics, revenue, schedule, messages, settings; help (static FAQ) |
-| Admin | overview, users, courses, revenue, pricing (editable) | analytics, logs, settings (the fake API-key fields save nothing) |
+| Student | overview, courses, assignments, schedule, completed courses (`/dashboard/student/certificates`; certificates aren't built) | settings (use `/profile` instead). Help is a static FAQ by design |
+| Instructor | overview (its engagement chart is marked as sample data; recent activity says it isn't connected) | courses, students, analytics, revenue, schedule, messages, settings. Help is a static FAQ by design |
+| Admin | overview, users, courses, revenue, pricing (editable) | analytics, logs, settings (the API-key fields save nothing) |
 
 ### Infrastructure
 | Area | State |
@@ -148,7 +148,13 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 - [ ] **Engagement:** certificates, badges, reminder emails, calendar, notifications.
 
 ### Phase 3: instructor and admin
-- [ ] Build out or hide the static instructor sub-pages and the admin analytics, logs and settings pages
+- [x] Hide or label the static dashboard pages (on `feat/phase-1-foundation`):
+  - The instructor sub-pages, admin analytics, logs and settings, and student settings carry a fixed "Sample data" notice (`components/dashboard/SampleDataBanner.tsx`); the settings pages add that changes aren't saved. The instructor menus no longer list them (admin's already didn't).
+  - The instructor overview no longer shows a fake "New student enrolled" feed, a period picker that changed nothing, or "Create Course" and bell buttons that did nothing; its engagement chart is labelled as an example.
+  - Student "Certificates" is now "Completed courses", without the "View certificate" link to Moodle. The menus drop links to a student Messages page that never existed.
+  - Both help FAQs answered with features that don't exist (certificates, a Messages page, PayPal payouts at 70%, free previews, ratings, uploading in the site). They now describe how the platform works.
+  - `/demo` said "No login required" and "all data is mock data"; both were false. It now says each dashboard needs its role's sign-in and marks the sample pages. The home page's second button goes to Pricing instead of this tour.
+- [ ] Build out the sample pages with real data: instructor courses, students, analytics, revenue, schedule, messages and settings; admin analytics, logs and settings
 - [ ] Instructor revenue share, course-approval workflow, refunds, user-management actions
 - [x] Delete dead code: `lib/free-courses.ts`, `components/CourseCatalog.tsx` and the static course list it used (`lib/courses.ts` keeps only the types), and the unused prices in `lib/tiers.ts` (prices live only in the pricing store)
 
@@ -162,7 +168,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | A price change between checkout and payment | The legitimate payment is refused (logged) and needs manual enrolment | Phase 1 orders table |
 | Rate limits use in-memory counters without Upstash | Each serverless instance counts separately | Set the Upstash env vars |
 | Moodle image `bitnamilegacy/moodle:latest` | No security patches | Phase 1: Moodle 5.3 LTS |
-| Demo names and emails on static dashboard pages | Looks real but isn't | Phase 3 |
+| Sample-data dashboard pages still exist (demo names and emails) | Reachable by URL and from `/demo`, each with a "Sample data" notice | Phase 3: build them out |
 | Moodle's "Restrict access" rules (dates, completion, groups) aren't applied: the service token sees past them | A restricted lesson shows in the player and the course page's list | Per-user tokens (Phase 1) |
 | Instructor overview "Avg. Completion" shows "—" | No class-average completion yet | Phase 1 plugin aggregates |
 | The sample events in `lib/events.ts` are all in the past | `/events` shows "No upcoming events right now", but stays in the navbar | Owner: real event dates, or hide the page |
@@ -214,6 +220,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | 2026-12-23 | Headless Edge: home, About, Instructors and a course page render with no console errors; the outline opens and closes | Pass |
 | 2026-12-23 | `htmlToText()`: 12 cases (named and numeric entities, double escapes, tags, line breaks, invalid code points, empty input) | Pass |
 | 2026-12-23 | Production build and server: the 15 public and private-flow pages and the 404 each carry exactly one `og:image` and `twitter:image` with size and alt (the default; course pages their own picture), `/opengraph-image` returns a 1200×630 PNG, prerendered at build time | Pass |
+| 2026-12-23 | Production build and server against a fake Moodle: the 11 sample-data pages each carry the notice (the 3 settings pages say changes aren't saved) and no menu links to them; `/demo` tags 10 pages as sample and has no dead Messages link; signed in as an instructor, the overview shows the labelled chart and no fake activity or dead buttons, and links to no sample page; signed in as a student, "Completed courses" lists completed courses with links to the player, and the menu says Completed | Pass |
 | 2026-12-23 | The live site in Google Search Console and a share preview on WhatsApp | **Not run**: needs the deployed domain and the owner's Search Console access |
 | 2026-12-22 | Against a fake Moodle: save a tier price as admin → the cached `/pricing` page goes HIT → MISS and shows the new price on the next request; the editor reads it at once | Pass |
 | 2026-12-22 | Production server, Moodle unreachable: `/courses`, `/pricing`, `/courses/[slug]` answer 500 with the error page (checked in headless Edge: message, "Try again", reference matching the server log); `/`, `/about`, `/events` 200 with the featured strip hidden | Pass |

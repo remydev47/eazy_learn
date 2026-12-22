@@ -1,21 +1,19 @@
 "use client";
-
 import { BRAND } from "@/lib/brand";
 import { useState } from "react";
 import Link from "next/link";
 import {
-  LayoutDashboard, BookOpen, Calendar, ClipboardList,
-  Award, MessageSquare, Settings, HelpCircle, Check, Save,
+  LayoutDashboard, BookOpen, Calendar, ClipboardList, Award, Settings, HelpCircle, Check, Save,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import SampleDataBanner from "@/components/dashboard/SampleDataBanner";
 
 const nav = [
   { label: "Dashboard",    href: "/dashboard/student",              icon: LayoutDashboard },
   { label: "My Courses",   href: "/dashboard/student/courses",      icon: BookOpen },
   { label: "Schedule",     href: "/dashboard/student/schedule",     icon: Calendar },
   { label: "Assignments",  href: "/dashboard/student/assignments",  icon: ClipboardList },
-  { label: "Certificates", href: "/dashboard/student/certificates", icon: Award },
-  { label: "Messages",     href: "/dashboard/student/messages",     icon: MessageSquare },
+  { label: "Completed",    href: "/dashboard/student/certificates", icon: Award },
   { label: "Settings",     href: "/dashboard/student/settings",     icon: Settings, active: true },
   { label: "Help",         href: "/dashboard/student/help",         icon: HelpCircle },
 ];
@@ -60,6 +58,8 @@ export default function StudentSettingsPage() {
           <Progress value={100} className="h-1.5 [&>div]:bg-emerald-500" />
         </div>
       </aside>
+
+      <SampleDataBanner form />
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="bg-white border-b border-slate-100 px-6 py-4 sticky top-0 z-10">

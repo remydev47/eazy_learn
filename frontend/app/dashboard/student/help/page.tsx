@@ -1,11 +1,9 @@
 "use client";
-
 import { BRAND } from "@/lib/brand";
 import { useState } from "react";
 import Link from "next/link";
 import {
-  LayoutDashboard, BookOpen, Calendar, ClipboardList,
-  Award, MessageSquare, Settings, HelpCircle, ChevronDown, ChevronUp,
+  LayoutDashboard, BookOpen, Calendar, ClipboardList, Award, HelpCircle, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
@@ -14,19 +12,18 @@ const nav = [
   { label: "My Courses",   href: "/dashboard/student/courses",      icon: BookOpen },
   { label: "Schedule",     href: "/dashboard/student/schedule",     icon: Calendar },
   { label: "Assignments",  href: "/dashboard/student/assignments",  icon: ClipboardList },
-  { label: "Certificates", href: "/dashboard/student/certificates", icon: Award },
-  { label: "Messages",     href: "/dashboard/student/messages",     icon: MessageSquare },
-  { label: "Settings",     href: "/dashboard/student/settings",     icon: Settings },
+  { label: "Completed",    href: "/dashboard/student/certificates", icon: Award },
   { label: "Help",         href: "/dashboard/student/help",         icon: HelpCircle, active: true },
 ];
 
 const faqs = [
-  { q: "How do I access a course I purchased?",    a: "After purchase, go to My Courses. Your course will appear there immediately. Click 'Go to Course' to start learning." },
-  { q: "How do I submit an assignment?",           a: "Open the assignment from your Assignments page or within the course. Upload your file or fill in the text field and click Submit before the deadline." },
-  { q: "Can I download course videos?",            a: "Video downloads are not available to prevent piracy. You can access all content online at any time as long as your enrolment is active." },
-  { q: "How do I get my certificate?",             a: "Complete all course activities and pass any required assessments. Your certificate will appear automatically on your Certificates page within 24 hours." },
+  { q: "How do I open a course I bought?",          a: "It's under My Courses as soon as the payment goes through. Open it to start the lessons in the course player." },
+  { q: "How do I join a live class?",              a: "Click Join Live in the course player, or use the link on your Schedule page. The class opens in your browser: allow your camera and microphone when it asks." },
+  { q: "Where do I do quizzes and assignments?",   a: "Not on this site yet. Your Assignments page lists them with their due dates." },
+  { q: "Can I download course videos?",            a: "No. Videos and PDFs play in the course player, which has no download button." },
+  { q: "Do I get a certificate?",                  a: "Not yet: certificates aren't available. The courses you finish are listed under Completed." },
   { q: "What is the refund policy?",               a: `We offer a 14-day money-back guarantee. Contact ${BRAND.supportEmail} within 14 days of purchase with your order details.` },
-  { q: "How do I contact my instructor?",          a: "Use the Messages page to send a direct message to your instructor. Most instructors respond within 2 business days." },
+  { q: "How do I reach my instructor or support?", a: `Ask your instructor in a live class, or email ${BRAND.supportEmail}.` },
   { q: "My video is not playing — what do I do?", a: "Try refreshing the page or clearing your browser cache. If the problem persists, try a different browser or contact our support team." },
 ];
 

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
+import SampleDataBanner from "@/components/dashboard/SampleDataBanner";
 import {
   BarChart,
   Bar,
@@ -131,6 +132,8 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
       </aside>
+
+      <SampleDataBanner />
 
       {/* ── Main ── */}
       <div className="flex-1 flex flex-col overflow-hidden">

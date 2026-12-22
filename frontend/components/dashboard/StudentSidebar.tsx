@@ -8,7 +8,7 @@ const items = [
   { key: "courses", label: "My Courses", href: "/dashboard/student/courses", icon: BookOpen },
   { key: "assignments", label: "Assignments", href: "/dashboard/student/assignments", icon: ClipboardList },
   { key: "schedule", label: "Schedule", href: "/dashboard/student/schedule", icon: Calendar },
-  { key: "certificates", label: "Certificates", href: "/dashboard/student/certificates", icon: Award },
+  { key: "certificates", label: "Completed", href: "/dashboard/student/certificates", icon: Award },
 ];
 
 export default function StudentSidebar({ active }: { active: string }) {

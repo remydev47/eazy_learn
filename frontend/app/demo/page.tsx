@@ -27,7 +27,7 @@ export const metadata = pageMetadata({
 const dashboards = [
   {
     role: "Student",
-    description: "The learner experience — enrolled courses, progress tracking, assignments, certificates, and messaging.",
+    description: "The learner experience: enrolled courses and progress, the schedule and live classes, assignments and due dates, completed courses.",
     href: "/dashboard/student",
     icon: GraduationCap,
     color: "bg-brand",
@@ -39,14 +39,13 @@ const dashboards = [
       { label: "My Courses",           href: "/dashboard/student/courses",      icon: BookMarked },
       { label: "Schedule",             href: "/dashboard/student/schedule",     icon: ClipboardList },
       { label: "Assignments",          href: "/dashboard/student/assignments",  icon: ClipboardList },
-      { label: "Certificates",         href: "/dashboard/student/certificates", icon: Award },
-      { label: "Messages",             href: "/dashboard/student/messages",     icon: MessageSquare },
-      { label: "Settings",             href: "/dashboard/student/settings",     icon: Settings },
+      { label: "Completed courses",    href: "/dashboard/student/certificates", icon: Award },
+      { label: "Settings",             href: "/dashboard/student/settings",     icon: Settings, sample: true },
     ],
   },
   {
     role: "Instructor",
-    description: "The teaching experience — course management, student engagement, analytics, revenue, and scheduling.",
+    description: "The teaching experience: the courses you teach and their students. The other pages show sample data until they're connected to Moodle.",
     href: "/dashboard/instructor",
     icon: BookOpen,
     color: "bg-slate-800",
@@ -55,17 +54,17 @@ const dashboards = [
     bgLight: "bg-slate-50",
     pages: [
       { label: "Dashboard overview",   href: "/dashboard/instructor",           icon: LayoutDashboard },
-      { label: "My Courses",           href: "/dashboard/instructor/courses",   icon: BookMarked },
-      { label: "Students",             href: "/dashboard/instructor/students",  icon: Users },
-      { label: "Analytics",            href: "/dashboard/instructor/analytics", icon: BarChart2 },
-      { label: "Revenue",              href: "/dashboard/instructor/revenue",   icon: CreditCard },
-      { label: "Schedule",             href: "/dashboard/instructor/schedule",  icon: ClipboardList },
-      { label: "Messages",             href: "/dashboard/instructor/messages",  icon: MessageSquare },
+      { label: "My Courses",           href: "/dashboard/instructor/courses",   icon: BookMarked, sample: true },
+      { label: "Students",             href: "/dashboard/instructor/students",  icon: Users, sample: true },
+      { label: "Analytics",            href: "/dashboard/instructor/analytics", icon: BarChart2, sample: true },
+      { label: "Revenue",              href: "/dashboard/instructor/revenue",   icon: CreditCard, sample: true },
+      { label: "Schedule",             href: "/dashboard/instructor/schedule",  icon: ClipboardList, sample: true },
+      { label: "Messages",             href: "/dashboard/instructor/messages",  icon: MessageSquare, sample: true },
     ],
   },
   {
     role: "Admin",
-    description: "The platform command centre — user management, course oversight, financials, analytics, settings, and system logs.",
+    description: "The platform console: users, courses, revenue and prices. Analytics, settings and logs show sample data until they're connected to Moodle.",
     href: "/dashboard/admin",
     icon: ShieldCheck,
     color: "bg-violet-600",
@@ -77,9 +76,9 @@ const dashboards = [
       { label: "User Directory",       href: "/dashboard/admin/users",      icon: Users },
       { label: "Course Management",    href: "/dashboard/admin/courses",    icon: BookMarked },
       { label: "Financial Oversight",  href: "/dashboard/admin/revenue",    icon: CreditCard },
-      { label: "Platform Analytics",   href: "/dashboard/admin/analytics",  icon: BarChart2 },
-      { label: "System Settings",      href: "/dashboard/admin/settings",   icon: Settings },
-      { label: "Activity Logs",        href: "/dashboard/admin/logs",       icon: ClipboardList },
+      { label: "Platform Analytics",   href: "/dashboard/admin/analytics",  icon: BarChart2, sample: true },
+      { label: "System Settings",      href: "/dashboard/admin/settings",   icon: Settings, sample: true },
+      { label: "Activity Logs",        href: "/dashboard/admin/logs",       icon: ClipboardList, sample: true },
     ],
   },
 ];
@@ -110,11 +109,12 @@ export default function DemoPage() {
             Dashboard Preview
           </h1>
           <p className="text-slate-500 text-lg max-w-2xl mx-auto">
-            All three role-based dashboards are built and ready to review. Click any card or sub-page link below to explore. No login required in this preview mode.
+            The student, instructor and admin dashboards, page by page. Each one needs you to be
+            signed in with that role.
           </p>
           <div className="mt-5 inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 text-sm font-medium px-4 py-2 rounded-full">
-            <span className="w-2 h-2 bg-amber-400 rounded-full animate-pulse" />
-            All data shown is static mock data — live Moodle data replaces it after backend setup
+            <span className="w-2 h-2 bg-amber-400 rounded-full" />
+            Pages marked Sample show made-up data: they aren&apos;t connected to Moodle yet
           </div>
         </div>
 
@@ -160,6 +160,11 @@ export default function DemoPage() {
                           <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 truncate">
                             {page.label}
                           </span>
+                          {"sample" in page && page.sample && (
+                            <span className="ml-auto shrink-0 text-[10px] font-semibold uppercase text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">
+                              Sample
+                            </span>
+                          )}
                         </Link>
                       );
                     })}

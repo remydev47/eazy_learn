@@ -2,22 +2,8 @@ import { BRAND, formatNumber } from "@/lib/brand";
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import {
-  LayoutDashboard,
-  BookOpen,
-  Users,
-  BarChart2,
-  DollarSign,
-  Bell,
-  Plus,
-  Star,
-  UserCheck,
-  MessageCircle,
-  MoreHorizontal,
-  Pencil,
-} from "lucide-react";
+import { LayoutDashboard, BookOpen, Users, DollarSign, Star, MoreHorizontal, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { EngagementChart } from "@/components/dashboard/EngagementChart";
 import { auth, signOut } from "@/lib/auth";
@@ -25,18 +11,12 @@ import { moodleAPI } from "@/lib/moodle/client";
 import { courseThumbnail } from "@/lib/moodle/catalog";
 import type { MoodleCourse, MoodleUser } from "@/lib/moodle/types";
 import { htmlToText } from "@/lib/text";
+import { SampleDataTag } from "@/components/dashboard/SampleDataBanner";
 
 const navItems = [
   { label: "Dashboard", href: "/dashboard/instructor", icon: LayoutDashboard, active: true },
-  { label: "My Courses", href: "/dashboard/instructor/courses", icon: BookOpen },
-  { label: "Students", href: "/dashboard/instructor/students", icon: Users },
-  { label: "Analytics", href: "/dashboard/instructor/analytics", icon: BarChart2 },
-  { label: "Revenue", href: "/dashboard/instructor/revenue", icon: DollarSign },
 ];
 
-// Periods are cosmetic for the demo — the engagement chart shows the same
-// curve regardless. Real period-driven data needs report_log_get_entries.
-const periods = ["Last 7 Days", "Last 30 Days", "Last 90 Days", "Last Year"];
 
 const fallbackImages = ["/assets/less4.webp", "/assets/less3.webp", "/assets/less9.webp"];
 
@@ -139,36 +119,6 @@ export default async function InstructorDashboardPage() {
     },
   ];
 
-  // Recent activity is still mock — to make it real we'd parse report_log_get_entries
-  // for each taught course and translate event types. Defer to post-demo.
-  const recentActivity = [
-    {
-      icon: UserCheck,
-      iconBg: "bg-brand/10",
-      iconColor: "text-brand",
-      text: (
-        <>
-          <span className="font-semibold">New student</span> enrolled in your course
-        </>
-      ),
-      time: "Live data wired",
-    },
-    {
-      icon: Star,
-      iconBg: "bg-amber-50",
-      iconColor: "text-amber-500",
-      text: <>Recent activity feed requires log parsing — coming soon</>,
-      time: "Placeholder",
-    },
-    {
-      icon: MessageCircle,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-500",
-      text: <>Messages will appear here when wired</>,
-      time: "Placeholder",
-    },
-  ];
-
   return (
     <div className="min-h-screen flex bg-gray-50">
       {/* ── Sidebar ── */}
@@ -239,15 +189,6 @@ export default async function InstructorDashboardPage() {
                   Welcome back, {firstName}. Here&apos;s what&apos;s happening with your courses today.
                 </p>
               </div>
-              <div className="flex items-center gap-3">
-                <button className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors">
-                  <Bell className="w-4 h-4 text-slate-600" />
-                </button>
-                <Button className="bg-brand hover:bg-brand-dark text-white font-semibold gap-2">
-                  <Plus className="w-4 h-4" />
-                  Create Course
-                </Button>
-              </div>
             </div>
 
             {/* Stat cards */}
@@ -282,17 +223,11 @@ export default async function InstructorDashboardPage() {
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">Student Engagement</h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Interactions and video watch-time over the selected period
+                      An example of the chart to come: it isn&apos;t your students&apos; activity yet.
                     </p>
                   </div>
-                  <select
-                    defaultValue="Last 30 Days"
-                    className="text-sm border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand/30"
-                  >
-                    {periods.map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
+                  {/* Real figures need Moodle's logs (report_log_get_entries). */}
+                  <SampleDataTag />
                 </div>
                 <div className="mt-4">
                   <EngagementChart />
@@ -312,27 +247,11 @@ export default async function InstructorDashboardPage() {
               {/* Recent Activity */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
                 <h2 className="text-lg font-bold text-slate-900 mb-4">Recent Activity</h2>
-                <div className="space-y-5">
-                  {recentActivity.map((item, i) => {
-                    const Icon = item.icon;
-                    return (
-                      <div key={i} className="flex gap-3">
-                        <div
-                          className={`w-8 h-8 ${item.iconBg} rounded-full flex items-center justify-center shrink-0`}
-                        >
-                          <Icon className={`w-4 h-4 ${item.iconColor}`} />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm text-slate-700 leading-snug">{item.text}</p>
-                          <p className="text-xs text-slate-400 mt-1">{item.time}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <button className="mt-5 text-sm text-brand font-medium hover:underline">
-                  View all activity
-                </button>
+                {/* Needs Moodle's logs for the taught courses (report_log_get_entries). */}
+                <p className="text-sm text-slate-500">
+                  New enrolments, submissions and messages from your courses will show here.
+                  This isn&apos;t connected yet.
+                </p>
               </div>
             </div>
 
@@ -340,12 +259,6 @@ export default async function InstructorDashboardPage() {
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-bold text-slate-900">Your Courses</h2>
-                <Link
-                  href="/dashboard/instructor/courses"
-                  className="text-sm text-brand font-medium hover:underline"
-                >
-                  Manage all courses →
-                </Link>
               </div>
 
               {taughtCourses.length === 0 ? (

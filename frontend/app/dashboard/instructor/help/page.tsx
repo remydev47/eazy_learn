@@ -3,31 +3,20 @@
 import { BRAND } from "@/lib/brand";
 import { useState } from "react";
 import Link from "next/link";
-import {
-  LayoutDashboard, BookOpen, Users, BarChart2, DollarSign,
-  Calendar, MessageSquare, Settings, HelpCircle, ChevronDown, ChevronUp,
-} from "lucide-react";
+import { LayoutDashboard, HelpCircle, ChevronDown, ChevronUp } from "lucide-react";
 
 const nav = [
   { label: "Dashboard",  href: "/dashboard/instructor",           icon: LayoutDashboard },
-  { label: "My Courses", href: "/dashboard/instructor/courses",   icon: BookOpen },
-  { label: "Students",   href: "/dashboard/instructor/students",  icon: Users },
-  { label: "Analytics",  href: "/dashboard/instructor/analytics", icon: BarChart2 },
-  { label: "Revenue",    href: "/dashboard/instructor/revenue",   icon: DollarSign },
-  { label: "Schedule",   href: "/dashboard/instructor/schedule",  icon: Calendar },
-  { label: "Messages",   href: "/dashboard/instructor/messages",  icon: MessageSquare },
-  { label: "Settings",   href: "/dashboard/instructor/settings",  icon: Settings },
   { label: "Help",       href: "/dashboard/instructor/help",      icon: HelpCircle,     active: true },
 ];
 
 const faqs = [
-  { q: "How do I create a new course?",               a: "Click 'Create New Course' from your My Courses page or dashboard. Fill in the course title, description, pricing, and then add curriculum sections. You can save as a draft and publish when ready." },
-  { q: "When do I get paid?",                         a: "Payouts are processed on the 5th of each month for earnings from the previous month. You keep 70% of each sale. Ensure your PayPal email is correct in Settings → Payout." },
-  { q: "How do I upload course videos?",              a: "Inside each course, go to Curriculum → add a Lesson → choose Video. Upload your MP4 file (max 4GB per file). Processing may take a few minutes." },
-  { q: "Can I offer a free preview of my course?",    a: "Yes. When editing a lesson, toggle 'Free Preview' to on. Students who have not purchased the course can watch that specific lesson for free." },
-  { q: "How are course ratings calculated?",          a: "Students can rate your course 1–5 stars after completing at least 25% of the content. Your displayed rating is a rolling average of all submitted reviews." },
-  { q: "What happens if a student requests a refund?", a: "Students have 14 days to request a refund. Refunds are processed by the platform. Your payout will be adjusted in the following month's statement." },
-  { q: "How do I respond to student questions?",      a: "Use the Messages page to communicate directly. You can also reply to forum posts in the course on Moodle." },
+  { q: "How do I create or change a course?",       a: "Courses are built in Moodle: add sections and lessons there, and put the course in the Beginner, Intermediate or Advanced category. The website picks up changes within a minute. The course setup guide walks through it." },
+  { q: "How do I add videos and files?",             a: "In Moodle, add a File (videos, PDFs and images play on the site) or a URL (YouTube and Vimeo links show as a video player)." },
+  { q: "How do I run a live class?",                 a: "Open your course in the course player and click Join Live. Learners enrolled in the course join the same room from their dashboard." },
+  { q: "Who sets the prices?",                       a: "An admin, on the Pricing page: one price per level, for a single course and for the whole level." },
+  { q: "When do I get paid?",                        a: "Instructor payouts aren't handled on the site yet. Ask the admin how you're paid." },
+  { q: "Why are some pages marked Sample data?",     a: "They show how a page will look, but aren't connected to Moodle yet: their names and figures aren't real." },
 ];
 
 export default function InstructorHelpPage() {

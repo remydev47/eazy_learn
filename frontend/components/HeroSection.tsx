@@ -42,15 +42,10 @@ export default function HeroSection() {
                 Explore Courses
               </Link>
               <Link
-                href="/demo"
-                className="inline-flex items-center gap-3 font-semibold px-6 py-3.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-sm"
+                href="/pricing"
+                className="inline-flex items-center font-semibold px-6 py-3.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-sm"
               >
-                <span className="w-7 h-7 bg-brand rounded-full flex items-center justify-center shrink-0">
-                  <svg className="w-3 h-3 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </span>
-                Take a Tour
+                See Pricing
               </Link>
             </div>
           </div>

@@ -4,25 +4,9 @@ import { BRAND, formatMoney, formatNumber } from "@/lib/brand";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  LayoutDashboard,
-  BookOpen,
-  Calendar,
-  MessageSquare,
-  Settings,
-  HelpCircle,
-  Search,
-  Bell,
-  Plus,
-  MoreHorizontal,
-  ChevronDown,
-  SlidersHorizontal,
-  ArrowRight,
-  Pencil,
-  CreditCard,
-  Star,
-} from "lucide-react";
+import { LayoutDashboard, HelpCircle, Search, Bell, Plus, MoreHorizontal, ChevronDown, SlidersHorizontal, ArrowRight, Pencil, CreditCard, Star } from "lucide-react";
 import { StudentGrowthChart } from "@/components/dashboard/StudentGrowthChart";
+import SampleDataBanner from "@/components/dashboard/SampleDataBanner";
 
 /* ── Types ── */
 type CourseStatus = "Published" | "Draft" | "Archived";
@@ -97,12 +81,9 @@ const allCourses: {
 const TABS: ("All Courses" | CourseStatus)[] = ["All Courses", "Published", "Draft", "Archived"];
 const SORTS: SortKey[] = ["Most Enrolled", "Completion", "Revenue", "Newest"];
 
-const sideNav = [
+// The pages still on sample data aren't listed (they're reachable from /demo).
+const sideNav: { label: string; href: string; icon: typeof LayoutDashboard; active?: boolean }[] = [
   { label: "Dashboard",  href: "/dashboard/instructor",         icon: LayoutDashboard },
-  { label: "My Courses", href: "/dashboard/instructor/courses", icon: BookOpen, active: true },
-  { label: "Schedule",   href: "/dashboard/instructor/schedule", icon: Calendar },
-  { label: "Messages",   href: "/dashboard/instructor/messages", icon: MessageSquare },
-  { label: "Settings",   href: "/dashboard/instructor/settings", icon: Settings },
   { label: "Help",       href: "/dashboard/instructor/help",     icon: HelpCircle },
 ];
 
@@ -169,6 +150,8 @@ export default function InstructorCoursesPage() {
           </button>
         </div>
       </aside>
+
+      <SampleDataBanner />
 
       {/* ── Main ── */}
       <div className="flex-1 flex flex-col overflow-hidden">

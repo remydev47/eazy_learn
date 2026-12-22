@@ -3,22 +3,14 @@
 import { BRAND } from "@/lib/brand";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import {
-  LayoutDashboard, BookOpen, Users, BarChart2, DollarSign,
-  Calendar, MessageSquare, Settings, HelpCircle, Search,
-} from "lucide-react";
+import { LayoutDashboard, HelpCircle, Search } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import SampleDataBanner from "@/components/dashboard/SampleDataBanner";
 
-const nav = [
+// The pages still on sample data aren't listed (they're reachable from /demo).
+const nav: { label: string; href: string; icon: typeof LayoutDashboard; active?: boolean }[] = [
   { label: "Dashboard",  href: "/dashboard/instructor",           icon: LayoutDashboard },
-  { label: "My Courses", href: "/dashboard/instructor/courses",   icon: BookOpen },
-  { label: "Students",   href: "/dashboard/instructor/students",  icon: Users,          active: true },
-  { label: "Analytics",  href: "/dashboard/instructor/analytics", icon: BarChart2 },
-  { label: "Revenue",    href: "/dashboard/instructor/revenue",   icon: DollarSign },
-  { label: "Schedule",   href: "/dashboard/instructor/schedule",  icon: Calendar },
-  { label: "Messages",   href: "/dashboard/instructor/messages",  icon: MessageSquare },
-  { label: "Settings",   href: "/dashboard/instructor/settings",  icon: Settings },
   { label: "Help",       href: "/dashboard/instructor/help",      icon: HelpCircle },
 ];
 
@@ -85,6 +77,8 @@ export default function InstructorStudentsPage() {
           </div>
         </div>
       </aside>
+
+      <SampleDataBanner />
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between sticky top-0 z-10">

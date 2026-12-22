@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
+import SampleDataBanner from "@/components/dashboard/SampleDataBanner";
 
 type Tab = "General" | "Payments" | "Email" | "Security" | "Integrations";
 
@@ -110,6 +111,8 @@ export default function AdminSettingsPage() {
           </div>
         </div>
       </aside>
+
+      <SampleDataBanner form />
 
       {/* ── Main ── */}
       <div className="flex-1 flex flex-col overflow-hidden">

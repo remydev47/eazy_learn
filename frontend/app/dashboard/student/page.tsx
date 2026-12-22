@@ -28,7 +28,7 @@ const navItems = [
   { label: "My Courses", href: "/dashboard/student/courses", icon: BookOpen },
   { label: "Assignments", href: "/dashboard/student/assignments", icon: ClipboardList },
   { label: "Schedule", href: "/dashboard/student/schedule", icon: Calendar },
-  { label: "Certificates", href: "/dashboard/student/certificates", icon: Award },
+  { label: "Completed", href: "/dashboard/student/certificates", icon: Award },
 ];
 
 // Fallback course-card images used when Moodle returns the default generated SVG
