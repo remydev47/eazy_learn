@@ -34,7 +34,15 @@ export async function POST(req: NextRequest) {
       ? `user${session.user.moodleId}@kodeclass.com`
       : rawEmail
 
-  const pricing = await getPricing()
+  // Never price from fallbacks: if Moodle can't be read, refuse rather than charge a wrong amount.
+  const unavailable = () => NextResponse.json({ error: 'pricing_unavailable' }, { status: 503 })
+  let pricing
+  try {
+    pricing = await getPricing()
+  } catch (err) {
+    console.error('[payments/initialize] pricing unavailable:', err)
+    return unavailable()
+  }
   let amountKes = 0
   let metadata: Record<string, unknown> = { userId: session.user.moodleId }
 
@@ -44,7 +52,13 @@ export async function POST(req: NextRequest) {
     amountKes = tierPrice(pricing, tier.level)
     metadata = { ...metadata, type: 'tier', tier: tier.id, tierName: tier.name }
   } else if (body.slug) {
-    const course = await getCatalogCourseBySlug(body.slug)
+    let course
+    try {
+      course = await getCatalogCourseBySlug(body.slug)
+    } catch (err) {
+      console.error('[payments/initialize] catalog unavailable:', err)
+      return unavailable()
+    }
     if (!course?.moodleId) return NextResponse.json({ error: 'course_not_found' }, { status: 404 })
     amountKes = coursePrice(pricing, course.level)
     if (amountKes <= 0) return NextResponse.json({ error: 'course_not_purchasable' }, { status: 400 })

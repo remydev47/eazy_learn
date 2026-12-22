@@ -27,12 +27,26 @@ export async function POST(req: NextRequest) {
   }
 
   if (event.event === 'charge.success' && event.data?.reference) {
-    const result = await fulfillPayment(event.data.reference)
-    // Always 200 so Paystack doesn't retry endlessly; log failures for follow-up.
-    if (!result.ok) console.error('[webhook] fulfill failed:', result.reason, event.data.reference)
-    else if (result.alreadyProcessed) console.log('[webhook] replay ignored (already fulfilled):', event.data.reference)
-    // Refresh the buyer's cached course list so their dashboard updates immediately.
+    const reference = event.data.reference
+    let result
+    try {
+      result = await fulfillPayment(reference)
+    } catch (err) {
+      // Paystack or Moodle unreachable: ask Paystack to retry later.
+      console.error('[webhook] fulfil threw; asking Paystack to retry:', reference, err)
+      return NextResponse.json({ error: 'temporarily_unavailable' }, { status: 503 })
+    }
     if (result.ok && result.userId) revalidateTag(`user:${result.userId}:courses`, 'max')
+    if (result.retryable) {
+      // 5xx makes Paystack retry (it retries for up to 72 hours); the replay only
+      // enrols what's still missing.
+      console.error('[webhook] fulfil incomplete; asking Paystack to retry:', result.reason ?? 'partial', reference)
+      return NextResponse.json({ error: 'retry' }, { status: 503 })
+    }
+    // Permanent outcomes (done, replay, refused amount, bad metadata) answer 200 so
+    // Paystack stops retrying. Refusals are logged for follow-up.
+    if (!result.ok) console.error('[webhook] fulfil refused:', result.reason, reference)
+    else if (result.alreadyProcessed) console.log('[webhook] replay ignored (already fulfilled):', reference)
   }
 
   return NextResponse.json({ received: true })

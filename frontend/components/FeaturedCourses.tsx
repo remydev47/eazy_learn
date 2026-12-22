@@ -3,7 +3,11 @@ import { getCatalog } from "@/lib/moodle/catalog";
 import CourseCard from "./CourseCard";
 
 export default async function FeaturedCourses() {
-  const catalog = await getCatalog();
+  // The home page shouldn't fail because this strip can't load: hide it instead.
+  const catalog = await getCatalog().catch((err) => {
+    console.error("[home] featured courses unavailable:", err);
+    return [];
+  });
   // One from each tier where possible, else the first few.
   const byTier = (level: string) => catalog.find((c) => c.level === level);
   const picks = [byTier("Beginner"), byTier("Intermediate"), byTier("Advanced")].filter(Boolean);

@@ -1,5 +1,5 @@
 import 'server-only'
-import { verifyTransaction, type PaystackVerifyResult } from './paystack'
+import { verifyTransaction, PaystackNotFoundError, type PaystackVerifyResult } from './paystack'
 import { moodleAPI } from './moodle/client'
 import { getCatalog, mapMoodleCourse } from './moodle/catalog'
 import { getTierById } from './tiers'
@@ -32,6 +32,12 @@ export interface FulfillResult {
   userId?: number
   /** True when there was nothing new to do (webhook replay / callback + webhook race). */
   alreadyProcessed?: boolean
+  /**
+   * The failure (or partial success) was temporary, e.g. Moodle didn't answer. The
+   * webhook then answers 5xx so Paystack retries; a replay finishes the job, because
+   * fulfilment skips anything already enrolled.
+   */
+  retryable?: boolean
 }
 
 /**
@@ -39,9 +45,19 @@ export interface FulfillResult {
  *   - type "tier"   → every course of that level
  *   - type "course" → just that course
  * Idempotent — safe from both the browser callback and the webhook.
+ *
+ * Throws if Paystack or Moodle can't be reached (prices, the catalog and what the buyer
+ * already has are never read from fallbacks here). Callers treat a throw like
+ * `retryable: true`. An unknown reference is a permanent failure, not a throw.
  */
 export async function fulfillPayment(reference: string): Promise<FulfillResult> {
-  const tx = await verifyTransaction(reference)
+  let tx: PaystackVerifyResult
+  try {
+    tx = await verifyTransaction(reference)
+  } catch (err) {
+    if (err instanceof PaystackNotFoundError) return { ok: false, reason: 'payment not found' }
+    throw err
+  }
   if (tx.status !== 'success') {
     return { ok: false, reason: `payment ${tx.status}` }
   }
@@ -66,7 +82,9 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
       }
       // Idempotency: enrolment state is the processed-marker. If already enrolled,
       // this is a replay (Paystack retry, or callback + webhook both firing) — no-op.
-      const enrolledCourses = await moodleAPI.getEnrolledCourses(userId, { revalidate: 0 }).catch(() => [])
+      // If the lookup fails, retry later rather than guess "not enrolled": a guess
+      // would repeat one-time side effects such as the receipt.
+      const enrolledCourses = await moodleAPI.getEnrolledCourses(userId, { revalidate: 0 })
       if (enrolledCourses.some((c) => c.id === courseId)) {
         return { ok: true, enrolled: 0, userId, alreadyProcessed: true }
       }
@@ -76,7 +94,7 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
       return { ok: true, enrolled: 1, userId }
     } catch (err) {
       console.error('[payments] course enrol failed:', err)
-      return { ok: false, reason: 'enrolment failed' }
+      return { ok: false, reason: 'enrolment failed', retryable: true }
     }
   }
 
@@ -97,8 +115,8 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
 
   // Idempotency + self-healing: only enrol the courses they don't already have.
   // A replay finds everything enrolled → alreadyProcessed; a partial prior run
-  // completes the rest.
-  const enrolledCourses = await moodleAPI.getEnrolledCourses(userId, { revalidate: 0 }).catch(() => [])
+  // completes the rest. A failed lookup throws (retry later), as above.
+  const enrolledCourses = await moodleAPI.getEnrolledCourses(userId, { revalidate: 0 })
   const enrolledIds = new Set(enrolledCourses.map((c) => c.id))
   const toEnrol = courses.filter((c) => !enrolledIds.has(c.moodleId!))
   if (toEnrol.length === 0) return { ok: true, tier: tier.id, enrolled: 0, userId, alreadyProcessed: true }
@@ -112,6 +130,8 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
       console.error(`[payments] enrol failed (course ${course.moodleId}):`, err)
     }
   }
-  if (enrolled === 0) return { ok: false, reason: 'enrolment failed', tier: tier.id }
-  return { ok: true, tier: tier.id, enrolled, userId }
+  if (enrolled === 0) return { ok: false, reason: 'enrolment failed', tier: tier.id, retryable: true }
+  // Some courses failed: report success for what was enrolled, and ask for a retry
+  // so the replay enrols the rest.
+  return { ok: true, tier: tier.id, enrolled, userId, retryable: enrolled < toEnrol.length }
 }

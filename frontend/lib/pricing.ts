@@ -1,9 +1,11 @@
 import 'server-only'
 import { moodleAPI } from './moodle/client'
 import type { Level } from './courses'
+import { isBuildPhase } from './build-phase'
 
 // Pricing lives in Moodle (a hidden custom profile field on the admin user) so the
-// Admin → Pricing page can edit it and it persists. Falls back to these defaults.
+// Admin → Pricing page can edit it and it persists. DEFAULT_PRICING applies only while
+// the field is still empty (a fresh install), or during a build when Moodle is down.
 const STORE_USER_ID = 2 // Moodle admin user holds the site pricing config
 const FIELD = 'pricing_config'
 
@@ -28,16 +30,26 @@ function merge(raw: Partial<PricingConfig> | null): PricingConfig {
   }
 }
 
-/** Read the current pricing config from Moodle (falls back to defaults on any failure). */
+/**
+ * Read the current pricing config from Moodle.
+ *
+ * Throws if Moodle can't be read (except during a build). Falling back to the defaults
+ * at runtime would let checkout charge, the free-enrol route grant, and the admin
+ * editor overwrite, prices that aren't the real ones.
+ */
 export async function getPricing(): Promise<PricingConfig> {
+  let raw: string | undefined
   try {
     const users = await moodleAPI.getUsersByField('id', [String(STORE_USER_ID)], { revalidate: 30 })
-    const field = users[0]?.customfields?.find((f) => f.type === FIELD || f.shortname === FIELD)
-    if (field?.value) return merge(JSON.parse(field.value))
+    raw = users[0]?.customfields?.find((f) => f.type === FIELD || f.shortname === FIELD)?.value
   } catch (err) {
-    console.error('[pricing] read failed, using defaults:', err)
+    if (!isBuildPhase()) throw err
+    console.error('[pricing] read failed during build, using defaults:', err)
+    return DEFAULT_PRICING
   }
-  return DEFAULT_PRICING
+  // An empty field means pricing was never saved (fresh install): defaults are correct.
+  // A corrupt value throws (JSON.parse) rather than silently pricing at defaults.
+  return raw ? merge(JSON.parse(raw)) : DEFAULT_PRICING
 }
 
 /** Persist a new pricing config to Moodle. */

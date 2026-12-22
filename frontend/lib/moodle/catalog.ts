@@ -7,6 +7,7 @@ import type { MoodleCourse } from './types'
 import { getCourseMetadata, KNOWN_SHORTNAMES } from '../course-metadata'
 import type { CourseData, Level } from '../courses'
 import { getPricing, coursePrice, isFree } from '../pricing'
+import { isBuildPhase } from '../build-phase'
 
 const FRONTPAGE_COURSE_ID = 1 // Moodle's built-in "Site" course — never in the catalog.
 const KNOWN = new Set(KNOWN_SHORTNAMES)
@@ -94,10 +95,9 @@ export function mapMoodleCourse(course: MoodleCourse): CourseData {
 /**
  * Fetch the full catalog from Moodle (excluding Moodle's built-in Site frontpage course).
  *
- * Returns an empty list (rather than throwing) if Moodle is unreachable. This keeps a
- * Vercel build — and the pages that prerender at build time — from hard-failing on a
- * transient backend hiccup. Pages are ISR (see `revalidate` exports), so the catalog
- * repopulates on the next request once Moodle recovers.
+ * If Moodle is unreachable: during a build, returns an empty list so the deploy still
+ * succeeds (ISR pages refresh once Moodle is back); at runtime, throws, so a cached
+ * page keeps its last good copy instead of caching an empty catalog.
  */
 export async function getCatalog(): Promise<CourseData[]> {
   try {
@@ -115,12 +115,17 @@ export async function getCatalog(): Promise<CourseData[]> {
         price: coursePrice(pricing, c.level),
       }))
   } catch (err) {
-    console.error('[catalog] getCatalog failed; serving empty catalog:', err)
+    if (!isBuildPhase()) throw err
+    console.error('[catalog] getCatalog failed during build; using an empty catalog:', err)
     return []
   }
 }
 
-/** Look up a single course by its URL slug (= Moodle shortname). Returns null on outage. */
+/**
+ * Look up a single course by its URL slug (= Moodle shortname). Returns null only when
+ * the course doesn't exist; an outage throws (null during a build), so it's never cached
+ * as a 404.
+ */
 export async function getCatalogCourseBySlug(slug: string): Promise<CourseData | null> {
   try {
     const [result, pricing] = await Promise.all([
@@ -137,7 +142,8 @@ export async function getCatalogCourseBySlug(slug: string): Promise<CourseData |
       isFree: isFree(pricing, mapped.slug),
     }
   } catch (err) {
-    console.error(`[catalog] getCatalogCourseBySlug(${slug}) failed:`, err)
+    if (!isBuildPhase()) throw err
+    console.error(`[catalog] getCatalogCourseBySlug(${slug}) failed during build:`, err)
     return null
   }
 }

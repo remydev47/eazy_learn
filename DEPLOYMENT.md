@@ -138,6 +138,11 @@ In the Paystack dashboard → **Settings → API Keys & Webhooks**, set the webh
 even if they close the tab before the browser returns to `/payment/callback`. Do this in test mode first,
 then again for live mode (each mode has its own keys and webhook URL).
 
+The webhook answers **503** when it couldn't finish an enrolment (Moodle or Paystack unreachable, or a
+course that failed to enrol). Paystack then retries for up to 72 hours, and each retry enrols only what is
+still missing. A few failed deliveries during a Moodle outage are expected; failures that keep coming
+mean Moodle needs attention (see the logs below).
+
 ---
 
 ## Part 3 — Post-deploy smoke test
@@ -183,6 +188,12 @@ The full list and current state are in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 | **Backup uploads** | `docker run --rm -v moodle_moodle_files:/d -v $PWD:/b alpine tar czf /b/moodledata-$(date +%F).tgz -C /d .` |
 
 Automate the two backups with a daily cron and copy them off-box (e.g. to object storage).
+
+**Failed Paystack webhooks** (Paystack dashboard → Settings → API Keys & Webhooks, or the Vercel function
+logs for `/api/webhooks/paystack`): a 503 means enrolment didn't finish and Paystack will retry. If a buyer
+reports a missing course, check Moodle is up; the next retry enrols them. Log lines starting
+`[webhook] fulfil refused` are permanent refusals (for example an amount below the price) and need a manual
+look.
 
 ---
 

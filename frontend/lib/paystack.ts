@@ -56,16 +56,31 @@ export async function initializeTransaction(params: {
   return json.data
 }
 
-/** Verify a transaction by reference. Returns the transaction data (check .status === 'success'). */
+/** Paystack answered and has no such transaction: a retry won't change that. */
+export class PaystackNotFoundError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'PaystackNotFoundError'
+  }
+}
+
+/**
+ * Verify a transaction by reference. Returns the transaction data (check .status === 'success').
+ * Throws PaystackNotFoundError for an unknown reference (permanent), and a plain Error
+ * when Paystack can't be reached or refuses for another reason (worth retrying).
+ */
 export async function verifyTransaction(reference: string): Promise<PaystackVerifyResult> {
   const res = await fetch(`${API}/transaction/verify/${encodeURIComponent(reference)}`, {
     headers: { Authorization: `Bearer ${SECRET}` },
     cache: 'no-store',
     signal: AbortSignal.timeout(PAYSTACK_TIMEOUT_MS),
   })
-  const json = await res.json()
-  if (!json.status) throw new Error(json.message || 'Paystack verify failed')
-  return json.data
+  const json = await res.json().catch(() => null)
+  if (json?.status && json.data) return json.data
+  if (res.status === 400 || res.status === 404) {
+    throw new PaystackNotFoundError(json?.message || 'Transaction not found')
+  }
+  throw new Error(json?.message || `Paystack verify failed (HTTP ${res.status})`)
 }
 
 /** Total successful revenue (KES) + transaction count from Paystack. Test-mode figures

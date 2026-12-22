@@ -21,12 +21,20 @@ export async function POST(req: NextRequest) {
   } catch {
     /* ignore */
   }
-  const pricing = await getPricing()
-  if (!slug || !isFree(pricing, slug)) {
-    return NextResponse.json({ error: 'not_a_free_course' }, { status: 400 })
-  }
+  if (!slug) return NextResponse.json({ error: 'not_a_free_course' }, { status: 400 })
 
-  const course = await getCatalogCourseBySlug(slug)
+  // Read the real free list; an outage must not fall back to defaults and grant access.
+  let pricing, course
+  try {
+    pricing = await getPricing()
+    if (!isFree(pricing, slug)) {
+      return NextResponse.json({ error: 'not_a_free_course' }, { status: 400 })
+    }
+    course = await getCatalogCourseBySlug(slug)
+  } catch (err) {
+    console.error('[enroll/free] Moodle unavailable:', err)
+    return NextResponse.json({ error: 'temporarily_unavailable' }, { status: 503 })
+  }
   if (!course?.moodleId) return NextResponse.json({ error: 'course_not_found' }, { status: 404 })
 
   try {

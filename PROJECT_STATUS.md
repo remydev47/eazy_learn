@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-22 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file)
+> **Last updated:** 2026-12-22 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -39,7 +39,7 @@ A working LMS: a Next.js 16 frontend on Vercel with a headless Moodle backend.
 ### Learning and payments
 | Area | State |
 |---|---|
-| Checkout (single course or tier) | **Live.** Paystack init → callback and webhook → `fulfillPayment()` (checks amount and currency, idempotent) → Moodle enrolment |
+| Checkout (single course or tier) | **Live.** Paystack init → callback and webhook → `fulfillPayment()` (checks amount and currency, idempotent) → Moodle enrolment. If Moodle or Paystack is down, checkout refuses (503) rather than price from defaults, and the webhook answers 503 so Paystack retries until enrolment completes |
 | Free courses | **Live.** `/api/enroll/free` (free list in `pricing_config`) |
 | Course player `/learn/[slug]` | **Live.** `core_course_get_contents`, sanitized HTML, files proxied via `/api/course-file` |
 | Live classes `/live/[slug]` | **Live.** Jitsi room per course (enrolled users only) |
@@ -88,7 +88,10 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 - [x] Node version: `26.x` in `engines` + `frontend/.nvmrc` (Vercel supports 26.x, 24.x, 22.x; 26 is its default)
 - [x] CI (GitHub Actions, `.github/workflows/ci.yml`): lint at 0 warnings, typecheck, build, `npm audit` (prod, high+), secret scan of the tree and of every PR commit, scanner self-test
 - [x] Timeouts on every Moodle and Paystack request (`lib/fetch-timeout.ts`): 10s for Moodle, 15s for Paystack. The file proxies limit only the wait for Moodle to start answering, so large files still stream.
-- [ ] Rendering: move `auth()` out of the root layout so ISR works; `loading.tsx` / `error.tsx`; evaluate `use cache` + `cacheTag`
+- [x] No prices or catalog from fallbacks at runtime. Before this, a Moodle outage made checkout charge the **default** prices, `/api/enroll/free` grant courses from the default free list, the admin pricing editor load (and could save) the defaults, and a missing course look like a 404. Reads now throw at runtime and fall back only during a build (`lib/build-phase.ts`); the routes answer 503.
+- [x] Payment retries: the webhook answers 503 when fulfilment didn't finish (it used to answer 200, so Paystack never retried and the buyer stayed unenrolled). An unknown reference is permanent; a failed "already enrolled?" lookup retries instead of enrolling on a guess. The callback page shows "Confirming your payment" instead of "Payment not completed".
+- [x] Error pages: `app/error.tsx` (navbar, "Try again" via `retry()`, a reference that matches the server log) and `app/global-error.tsx`
+- [ ] Rendering: move `auth()` out of the root layout so ISR works; `loading.tsx`; evaluate `use cache` + `cacheTag`
 - [ ] Brand config: one file for name, contact emails, currency, locale and colours
 - [ ] Error monitoring (Sentry), off until a DSN is set
 - [ ] Payment receipts by email
@@ -157,4 +160,7 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | 2026-12-22 | Production build + server with test keys: contact, forgot-password and register refuse without a token and pass with one; widget box on all 3 pages | Pass |
 | 2026-12-22 | `eslint .` (whole frontend) and `tsc --noEmit` after the lint clean-up | 0 errors, 0 warnings; pass |
 | 2026-12-22 | Against a fake Moodle that never answers: `/courses` and `/pricing` show their fallback after 10.0s, `/api/course-image` returns 504 after 10.0s (previously they would hang until the platform killed the function) | Pass |
+| 2026-12-22 | Payment fulfilment, real `lib/payments.ts` against mocked Paystack and Moodle: 21 cases (unknown reference permanent; outage, 5xx and bad key retried; underpaid vs the real price refused; replay skipped; failed lookup never enrols; partial tier asks for a retry; runtime pricing never falls back, build does) | Pass |
+| 2026-12-22 | `next build` with Moodle unreachable (CI placeholder env) | Pass: catalog and pricing fall back during the build only |
+| 2026-12-22 | Production server, Moodle unreachable: `/courses`, `/pricing`, `/courses/[slug]` answer 500 with the error page (checked in headless Edge: message, "Try again", reference matching the server log); `/`, `/about`, `/events` 200 with the featured strip hidden | Pass |
 | 2026-12-22 | CI steps run locally: clean `npm ci` (lockfile in sync), lint `--max-warnings=0`, `tsc`, `npm audit --omit=dev --audit-level=high`, secret scan `--all` and `--push main..HEAD`; workflow YAML parses | Pass. The workflow itself first runs on GitHub after the push |

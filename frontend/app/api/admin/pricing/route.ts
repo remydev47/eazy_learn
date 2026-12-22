@@ -12,7 +12,13 @@ async function requireAdmin() {
 
 export async function GET() {
   if (!(await requireAdmin())) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  return NextResponse.json(await getPricing())
+  try {
+    return NextResponse.json(await getPricing())
+  } catch (err) {
+    // Never send defaults: the editor would show them as real and could save over the real prices.
+    console.error('[admin/pricing] read failed:', err)
+    return NextResponse.json({ error: 'pricing_unavailable' }, { status: 503 })
+  }
 }
 
 const LEVELS: Level[] = ['Beginner', 'Intermediate', 'Advanced']
