@@ -5,12 +5,7 @@
 
 import type { NextAuthConfig } from "next-auth";
 import type { UserRole } from "./moodle/types";
-
-const ROLE_HOME: Record<UserRole, string> = {
-  admin: "/dashboard/admin",
-  instructor: "/dashboard/instructor",
-  student: "/dashboard/student",
-};
+import { ROLE_HOME } from "./roles";
 
 export const authConfig: NextAuthConfig = {
   pages: {

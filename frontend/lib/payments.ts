@@ -1,8 +1,27 @@
 import 'server-only'
-import { verifyTransaction } from './paystack'
+import { verifyTransaction, type PaystackVerifyResult } from './paystack'
 import { moodleAPI } from './moodle/client'
-import { getCatalog } from './moodle/catalog'
+import { getCatalog, mapMoodleCourse } from './moodle/catalog'
 import { getTierById } from './tiers'
+import { getPricing, coursePrice, tierPrice } from './pricing'
+
+/**
+ * The amount Paystack actually charged must cover the CURRENT server-side price.
+ * Never trust `metadata` alone: anyone holding the (public-by-design) Paystack public
+ * key can open a transaction on our account with any amount and any metadata.
+ * Returns a failure reason, or null when the payment covers the price.
+ *
+ * Known gap until orders are stored (phase 1): if an admin RAISES a price between
+ * checkout and payment, a legitimate payment is refused here and logged for review.
+ */
+function underpaymentReason(tx: PaystackVerifyResult, expectedKes: number): string | null {
+  if (tx.currency !== 'KES') return `unexpected currency ${tx.currency}`
+  const expectedSubunit = Math.round(expectedKes * 100)
+  if (!(tx.amount >= expectedSubunit)) {
+    return `amount ${tx.amount / 100} KES is below the price ${expectedKes} KES`
+  }
+  return null
+}
 
 export interface FulfillResult {
   ok: boolean
@@ -30,12 +49,21 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
   const userId = Number(tx.metadata?.userId)
   if (!userId) return { ok: false, reason: 'missing userId in metadata' }
   const type = tx.metadata?.type
+  const pricing = await getPricing()
 
   // Single course purchase.
   if (type === 'course') {
     const courseId = Number(tx.metadata?.courseId)
     if (!courseId) return { ok: false, reason: 'missing courseId' }
     try {
+      // Price by the course's real level in Moodle, not by anything in metadata.
+      const { courses } = await moodleAPI.getCoursesByField('id', String(courseId), { revalidate: 0 })
+      if (!courses?.[0]) return { ok: false, reason: `course ${courseId} not found` }
+      const short = underpaymentReason(tx, coursePrice(pricing, mapMoodleCourse(courses[0]).level))
+      if (short) {
+        console.error('[payments] refused course payment:', short, reference)
+        return { ok: false, reason: short }
+      }
       // Idempotency: enrolment state is the processed-marker. If already enrolled,
       // this is a replay (Paystack retry, or callback + webhook both firing) — no-op.
       const enrolledCourses = await moodleAPI.getEnrolledCourses(userId, { revalidate: 0 }).catch(() => [])
@@ -56,6 +84,12 @@ export async function fulfillPayment(reference: string): Promise<FulfillResult> 
   const tierId = typeof tx.metadata?.tier === 'string' ? (tx.metadata.tier as string) : undefined
   const tier = tierId ? getTierById(tierId) : undefined
   if (!tier) return { ok: false, reason: 'missing/invalid tier in metadata' }
+
+  const short = underpaymentReason(tx, tierPrice(pricing, tier.level))
+  if (short) {
+    console.error('[payments] refused tier payment:', short, reference)
+    return { ok: false, reason: short, tier: tier.id }
+  }
 
   const catalog = await getCatalog()
   const courses = catalog.filter((c) => c.level === tier.level && c.moodleId)

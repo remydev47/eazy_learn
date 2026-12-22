@@ -1,46 +1,68 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { auth, signIn } from "@/lib/auth";
 import { AuthError } from "next-auth";
+import { ROLE_HOME } from "@/lib/roles";
+import { safeRedirectPath } from "@/lib/safe-redirect";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
 
 interface LoginSearchParams {
   searchParams: Promise<{ callbackUrl?: string; error?: string; reset?: string }>;
 }
 
-const ROLE_HOME: Record<string, string> = {
-  admin: "/dashboard/admin",
-  instructor: "/dashboard/instructor",
-  student: "/dashboard/student",
-};
+/** Hosts a post-login redirect may point at: this request's host and the configured site. */
+async function allowedHosts(): Promise<string[]> {
+  const h = await headers();
+  const hosts = [h.get("host"), h.get("x-forwarded-host")];
+  try {
+    if (process.env.AUTH_URL) hosts.push(new URL(process.env.AUTH_URL).host);
+  } catch {
+    /* ignore a malformed AUTH_URL */
+  }
+  return hosts.filter((x): x is string => !!x);
+}
 
 export default async function LoginPage({ searchParams }: LoginSearchParams) {
   const { callbackUrl, error: errorParam, reset } = await searchParams;
+  // Only ever redirect within our own site (callbackUrl is attacker-controllable).
+  const safeCallback = safeRedirectPath(callbackUrl, await allowedHosts());
 
-  // Already signed in? Bounce them to their dashboard.
+  // Already signed in? Bounce them to where they were going, or their dashboard.
   const session = await auth();
   if (session?.user) {
-    redirect(callbackUrl || ROLE_HOME[session.user.role] || "/");
+    redirect(safeCallback ?? ROLE_HOME[session.user.role] ?? "/");
   }
 
   async function login(formData: FormData) {
     "use server";
-    const username = String(formData.get("username") ?? "");
+    const username = String(formData.get("username") ?? "").trim();
     const password = String(formData.get("password") ?? "");
+    // Re-validate: the hidden field is client input like any other.
+    const callback = safeRedirectPath(String(formData.get("callbackUrl") ?? ""), await allowedHosts());
+    const back = callback ? `&callbackUrl=${encodeURIComponent(callback)}` : "";
+
+    // Throttle password guessing per IP and per account.
+    const ip = clientIp(await headers());
+    const [byIp, byUser] = await Promise.all([
+      rateLimit("login-ip", ip, 20, 15 * 60),
+      rateLimit("login-user", username || "-", 10, 15 * 60),
+    ]);
+    if (!byIp.ok || !byUser.ok) redirect(`/login?error=rate_limited${back}`);
 
     try {
       // signIn() reads the credentials, calls our authorize() in lib/auth.ts,
-      // sets the session cookie, then redirects.
+      // sets the session cookie, then redirects. /dashboard routes by role.
       await signIn("credentials", {
         username,
         password,
-        // Default redirect target. Middleware will further route by role.
-        redirectTo: "/dashboard/student",
+        redirectTo: callback ?? "/dashboard",
       });
     } catch (err) {
       if (err instanceof AuthError) {
         // Prefer the specific `code` (e.g. email_not_verified) over the generic type.
         const code = (err as AuthError & { code?: string }).code || err.type;
-        redirect(`/login?error=${code}`);
+        redirect(`/login?error=${encodeURIComponent(code)}${back}`);
       }
       throw err;
     }
@@ -68,13 +90,16 @@ export default async function LoginPage({ searchParams }: LoginSearchParams) {
             <div className="mb-6 rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
               {errorParam.includes("email_not_verified")
                 ? "Please verify your email first — check your inbox for the verification link."
-                : errorParam.includes("Credentials")
+                : errorParam.includes("rate_limited")
+                  ? "Too many sign-in attempts. Please wait 15 minutes and try again."
+                  : errorParam.includes("Credentials")
                   ? "Invalid username or password."
                   : "Something went wrong. Please try again."}
             </div>
           ) : null}
 
           <form action={login} className="space-y-5">
+            {safeCallback ? <input type="hidden" name="callbackUrl" value={safeCallback} /> : null}
             <div>
               <label htmlFor="username" className="block text-sm font-medium text-slate-700 mb-1.5">
                 Username or email

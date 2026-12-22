@@ -4,6 +4,7 @@ import { getTierById } from '@/lib/tiers'
 import { getPricing, tierPrice, coursePrice } from '@/lib/pricing'
 import { getCatalogCourseBySlug } from '@/lib/moodle/catalog'
 import { initializeTransaction } from '@/lib/paystack'
+import { siteOrigin } from '@/lib/site-url'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
     /* ignore */
   }
 
-  const origin = req.nextUrl.origin
+  const origin = siteOrigin(req.nextUrl.origin)
   const rawEmail = session.user.email ?? ''
   const email =
     !rawEmail.includes('@') || /\.(local|test|invalid|localhost|example)$/i.test(rawEmail)

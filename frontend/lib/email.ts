@@ -16,7 +16,24 @@ function transporter() {
 
 const FROM = `KodeClass <${GMAIL_USER}>`
 
-export async function sendVerificationEmail(to: string, firstName: string, verifyUrl: string) {
+/** Escape text for an HTML body or attribute. Every user-supplied value goes through this. */
+function esc(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/** Single-line text for headers like Subject (no CR/LF), trimmed to a sane length. */
+function oneLine(value: string, max = 120): string {
+  return value.replace(/[\r\n]+/g, ' ').trim().slice(0, max)
+}
+
+export async function sendVerificationEmail(to: string, rawFirstName: string, rawVerifyUrl: string) {
+  const firstName = esc(rawFirstName)
+  const verifyUrl = esc(rawVerifyUrl)
   const html = `
     <div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0f172a">
       <h2 style="color:#1A6EF5">Welcome to KodeClass, ${firstName}!</h2>
@@ -33,12 +50,14 @@ export async function sendVerificationEmail(to: string, firstName: string, verif
     from: FROM,
     to,
     subject: 'Verify your KodeClass email',
-    text: `Welcome to KodeClass, ${firstName}! Verify your email: ${verifyUrl}`,
+    text: `Welcome to KodeClass, ${oneLine(rawFirstName)}! Verify your email: ${rawVerifyUrl}`,
     html,
   })
 }
 
-export async function sendPasswordResetEmail(to: string, firstName: string, resetUrl: string) {
+export async function sendPasswordResetEmail(to: string, rawFirstName: string, rawResetUrl: string) {
+  const firstName = esc(rawFirstName)
+  const resetUrl = esc(rawResetUrl)
   const html = `
     <div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0f172a">
       <h2 style="color:#1A6EF5">Reset your KodeClass password</h2>
@@ -55,7 +74,7 @@ export async function sendPasswordResetEmail(to: string, firstName: string, rese
     from: FROM,
     to,
     subject: 'Reset your KodeClass password',
-    text: `Reset your KodeClass password: ${resetUrl} (expires in 1 hour). If you didn't request this, ignore this email.`,
+    text: `Reset your KodeClass password: ${rawResetUrl} (expires in 1 hour). If you didn't request this, ignore this email.`,
     html,
   })
 }
@@ -71,9 +90,13 @@ export async function sendContactEmail(params: {
   await transporter().sendMail({
     from: FROM,
     to,
-    replyTo: params.email,
-    subject: `[KodeClass Contact] ${params.topic || 'Enquiry'} — ${params.name}`,
+    replyTo: params.email, // validated as a plain address by /api/contact
+    subject: `[KodeClass Contact] ${oneLine(params.topic || 'Enquiry', 60)} — ${oneLine(params.name, 60)}`,
     text: `From: ${params.name} <${params.email}>\nTopic: ${params.topic || '-'}\n\n${params.message}`,
-    html: `<p><strong>Name:</strong> ${params.name}</p><p><strong>Email:</strong> ${params.email}</p><p><strong>Topic:</strong> ${params.topic || '-'}</p><hr/><p>${params.message.replace(/\n/g, '<br>')}</p>`,
+    html:
+      `<p><strong>Name:</strong> ${esc(params.name)}</p>` +
+      `<p><strong>Email:</strong> ${esc(params.email)}</p>` +
+      `<p><strong>Topic:</strong> ${esc(params.topic || '-')}</p><hr/>` +
+      `<p>${esc(params.message).replace(/\n/g, '<br>')}</p>`,
   })
 }

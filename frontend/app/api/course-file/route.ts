@@ -1,34 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { toTokenFileUrl } from '@/lib/moodle/files'
 
 export const dynamic = 'force-dynamic'
 
-const MOODLE_URL = process.env.MOODLE_URL ?? ''
-const MOODLE_TOKEN = process.env.MOODLE_TOKEN ?? ''
-
 /**
  * Streams a Moodle file to a logged-in user with the web-service token added
- * server-side (the token is never exposed to the browser). Only proxies URLs on
- * our own Moodle host.
+ * server-side (the token is never exposed to the browser). Only proxies
+ * pluginfile.php URLs on our own Moodle origin (validated by toTokenFileUrl).
+ *
+ * TODO(phase 1): this still doesn't check that the user is enrolled in the course
+ * the file belongs to. Fetching with the learner's own Moodle token fixes that.
  */
 export async function GET(req: NextRequest) {
   const session = await auth()
   if (!session?.user) return new NextResponse('Unauthorized', { status: 401 })
 
-  const fileUrl = req.nextUrl.searchParams.get('url')
-  if (!fileUrl || !fileUrl.startsWith(MOODLE_URL)) {
-    return new NextResponse('Bad request', { status: 400 })
-  }
+  const target = toTokenFileUrl(req.nextUrl.searchParams.get('url'))
+  if (!target) return new NextResponse('Bad request', { status: 400 })
 
-  // Use the token-authenticated pluginfile endpoint. Moodle may already hand back a
-  // /webservice/pluginfile.php/ URL — only rewrite when it hasn't, so we never produce
-  // a broken /webservice/webservice/ path (which 404s).
-  let target = fileUrl.includes('/webservice/pluginfile.php/')
-    ? fileUrl
-    : fileUrl.replace('/pluginfile.php/', '/webservice/pluginfile.php/')
-  target += (target.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(MOODLE_TOKEN)
-
-  const res = await fetch(target, { cache: 'no-store' })
+  // redirect: 'manual' — never follow a redirect anywhere with the token attached.
+  const res = await fetch(target, { cache: 'no-store', redirect: 'manual' })
   if (!res.ok) return new NextResponse('Not found', { status: 404 })
 
   const headers = new Headers()

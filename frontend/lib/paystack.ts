@@ -116,6 +116,8 @@ export async function listTransactions(limit = 25): Promise<PaystackTxn[]> {
 /** Validate a Paystack webhook signature (HMAC SHA512 of the raw body with the secret key). */
 export function isValidWebhookSignature(rawBody: string, signature: string | null): boolean {
   if (!signature || !SECRET) return false
-  const hash = crypto.createHmac('sha512', SECRET).update(rawBody).digest('hex')
-  return hash === signature
+  const expected = crypto.createHmac('sha512', SECRET).update(rawBody).digest()
+  const given = Buffer.from(signature, 'hex')
+  // Constant-time compare; a length mismatch (or non-hex input) is simply invalid.
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected)
 }
