@@ -6,6 +6,17 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 const sentryOn = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN);
 
 const nextConfig: NextConfig = {
+  images: {
+    // Local paths next/image may optimise; anything else gets a 400. Next 16 refuses
+    // a local src with a query string unless a pattern allows it, which broke every
+    // page showing a course thumbnail uploaded in Moodle.
+    localPatterns: [
+      { pathname: "/assets/**", search: "" },
+      // ?url=<Moodle file URL> varies per course, so the query can't be pinned here;
+      // the route itself accepts only course images on our Moodle (toTokenFileUrl).
+      { pathname: "/api/course-image" },
+    ],
+  },
   // With the DSN unset, Next would leave `process.env.NEXT_PUBLIC_SENTRY_DSN` as a
   // runtime lookup, and the browser bundle would keep the whole SDK behind
   // checks it can't prove false. Defining it as `false` lets the bundler drop it.

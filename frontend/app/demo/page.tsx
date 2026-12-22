@@ -15,6 +15,14 @@ import {
   Settings,
   BookMarked,
 } from "lucide-react";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Dashboard preview",
+  description: `A preview of the ${BRAND.name} student, instructor and admin dashboards.`,
+  path: "/demo",
+  noIndex: true,
+});
 
 const dashboards = [
   {

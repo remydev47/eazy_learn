@@ -2,6 +2,14 @@ import Link from 'next/link'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { verifyVerifyToken } from '@/lib/verify-token'
 import { moodleAPI } from '@/lib/moodle/client'
+import { pageMetadata } from '@/lib/seo'
+
+export const metadata = pageMetadata({
+  title: 'Verify your email',
+  description: 'Confirm your email address to finish creating your account.',
+  path: '/verify',
+  noIndex: true,
+})
 
 export const dynamic = 'force-dynamic'
 

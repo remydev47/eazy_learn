@@ -6,6 +6,13 @@ import { Calendar, Clock, Video } from "lucide-react";
 import { EVENTS, type KcEvent } from "@/lib/events";
 import { JITSI_DOMAIN } from "@/lib/live";
 import { nowMs } from "@/lib/request-time";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Events & webinars",
+  description: "Free webinars and live cohort sessions, all run online. See what's coming up and join from your browser.",
+  path: "/events",
+});
 
 // Static data split into upcoming/past by the clock: re-render every 5 minutes so the
 // split stays current while the page is served from cache.

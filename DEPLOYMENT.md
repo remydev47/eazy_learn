@@ -126,6 +126,9 @@ In the Vercel project → **Settings → Environment Variables**, add (Productio
 
 > `AUTH_URL` is also used to build the links in verification and password-reset
 > emails and the Paystack callback, so it must be the real public site URL.
+> Search engines get it too: canonical links, share previews, `/sitemap.xml` and
+> `/robots.txt` all use its origin (the brand domain from `lib/brand.ts` when it's unset).
+> Changing the domain means changing `AUTH_URL` and redeploying.
 
 > **Do NOT reuse the local-dev `AUTH_SECRET` or `MOODLE_TOKEN`.** Generate fresh for production.
 
@@ -179,6 +182,7 @@ The full list and current state are in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 - [ ] **Paystack live mode**: live secret key in Vercel and the live webhook URL set (step 2.4).
 - [ ] **GitHub secret scanning + push protection** on for the repo (see `.githooks/README.md`).
 - [ ] **Backups** for the `/opt/moodle` volumes automated and copied off the server (see below).
+- [ ] **Search engines**: verify the domain in Google Search Console and Bing Webmaster Tools and submit `https://<domain>/sitemap.xml`. Check that `https://<domain>/robots.txt` shows the production rules: a preview deployment shows `Disallow: /` on purpose.
 
 ---
 

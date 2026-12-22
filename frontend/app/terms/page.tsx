@@ -1,6 +1,13 @@
 import { BRAND } from "@/lib/brand";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Terms of use",
+  description: `The terms that apply when you use ${BRAND.name} and its courses.`,
+  path: "/terms",
+});
 
 const lastUpdated = "May 2026";
 

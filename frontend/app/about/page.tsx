@@ -3,6 +3,13 @@ import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "About us",
+  description: `Why ${BRAND.name} exists: skill development should be as accessible as the internet itself. We work with industry instructors on courses built to change careers.`,
+  path: "/about",
+});
 
 const stats = [
   { value: "84,000+", label: "Learners worldwide" },

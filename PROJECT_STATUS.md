@@ -1,6 +1,6 @@
 # KodeClass LMS — Project Status
 
-> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user)
+> **Last updated:** 2026-12-23 (Phase 1 on `feat/phase-1-foundation`: lint clean-up, Node 26 pin, CI, upstream timeouts; owner tasks moved to a local, uncommitted file; prices never read from fallbacks, webhook retries, error pages; public pages cached with ISR; payment receipts by email; brand config; dependency advisories fixed; error monitoring with Sentry, off until a DSN is set; Moodle scripts share one helper with a configurable container, path and user; Phase 2 started: sitemap, robots.txt, page and course metadata, structured data, and the Moodle course thumbnails Next 16 refused)
 > Update this file with every shipped change. See the documentation rule in [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -121,7 +121,17 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 - [ ] **Course player:** curriculum sidebar with next/previous, resume where you left off, mark lessons complete, a layout that works on phones.
 - [ ] **Video:** streaming service (Cloudflare Stream, Bunny or Mux) with signed URLs. The proxy has no range requests today, and Vercel's time limits are a problem.
 - [ ] **Quizzes, assignments and Q&A on the site** via Moodle APIs, using the learner's token. Use autologin for SCORM and H5P.
-- [ ] **Course pages:** real lesson titles and instructors, per-course SEO, `sitemap.ts`, `robots.ts`, structured data, OG images.
+- [x] **Search and sharing** (on `feat/phase-1-foundation`):
+  - Every public page has its own title, description and canonical link, plus a share preview (Open Graph and Twitter tags). Before, every page had the home page's title.
+  - Course pages take these from Moodle: the summary becomes the description, and the course image becomes the share picture. They also carry schema.org `Course` data with the real price.
+  - The home page carries `Organization` data. Google no longer shows course rich results (it dropped them in 2025); Bing and AI search tools still read the data. Ratings, student counts and instructors stay out of it while they're placeholders.
+  - `/sitemap.xml` lists the public pages and every visible course, with images, and refreshes with the catalog.
+  - `/robots.txt` keeps crawlers out of the API, the dashboards, the course player, live rooms and `/profile`. Vercel previews block everything.
+  - The password-reset, verify and payment pages and the `/demo` preview are `noindex`.
+  - Fixed along the way:
+    - Next 16 refuses a local image with a query string unless `images.localPatterns` allows it. Every page showing a course thumbnail uploaded in Moodle (`/api/course-image?url=…`) would have failed once these branches deploy. `next.config.ts` now allows `/assets/**` and `/api/course-image`.
+    - 5 of the 9 fallback course pictures pointed at files that don't exist.
+- [ ] **Course pages:** real lesson titles and instructors; a generated share image for pages that have none (only course pages have one today).
 - [ ] **Engagement:** certificates, badges, reminder emails, calendar, notifications.
 - [ ] **Remove misleading copy:** "downloadable resources", placeholder ratings, placeholder instructors.
 
@@ -145,6 +155,9 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | The sample events in `lib/events.ts` are all in the past | `/events` shows "No upcoming events right now", but stays in the navbar | Owner: real event dates, or hide the page |
 | npm audit: 2 moderate (`@tailwindcss/typography` → `postcss-selector-parser`) | Build-time only | Wait for an upstream fix |
 | No end-to-end tests (CI covers lint, types, build, audit, secrets) | User flows are checked manually | Phase 1 Playwright (needs Moodle) |
+| A course whose Moodle short name needs URL-encoding (a space, for example) opens as a 404: the route receives the slug still encoded | That course's page, catalog link and sitemap entry 404. The setup guide asks for lowercase-with-hyphens names, which are unaffected | Decode the slug in `/courses/[slug]`, `/learn/[slug]` and `/live/[slug]` |
+| A course hidden in Moodle still opens at its direct link (`/courses/<short name>`), and can be bought there. It is left out of the catalog and the sitemap | The setup guide says hidden courses never appear on the website | Treat a hidden course as not found on the public pages |
+| The student dashboards pass Moodle's own course-image URL to `next/image`, and no remote host is allowed | An enrolled course with an uploaded image should make `/dashboard/student` and `/dashboard/student/courses` fail (from the code; not run, it needs a signed-in student) | Serve it through `/api/course-image`, as the catalog does |
 
 ---
 
@@ -181,6 +194,9 @@ The remaining Phase 0 steps are owner tasks: push and deploy, rotate the Moodle 
 | 2026-12-23 | Same build in headless Edge: SDK starts; an uncaught error and an unhandled rejection arrive with the email and the reset-link token scrubbed; a server error shown by `app/error.tsx` isn't reported a second time from the browser; the SDK tells Sentry not to infer IPs | Pass (5 cases) |
 | 2026-12-23 | Real Sentry project receives a test error with a readable stack trace | **Not run**: needs the owner's Sentry account and DSN |
 | 2026-12-23 | Receipt sent from the real webhook and callback after a Paystack test payment | **Not run**: needs Paystack test keys (part of the Playwright item) |
+| 2026-12-23 | Production build and server against a fake Moodle (3 courses: one with an uploaded image, one with `</script><script>` in its title, one without a summary), `AUTH_URL` set: `/robots.txt` rules and sitemap line; `/sitemap.xml` with 11 pages and the courses, absolute URLs on the `AUTH_URL` origin, images; on all 18 public and private-flow pages the title, description, canonical and robots tags; course pages' share tags and `Course` data with the configured price; the hostile title escaped in the title, meta tags and JSON-LD, no script injected; `noindex` on the 5 private-flow pages; the image optimizer serves `/assets/**` and refuses other paths and query strings | Pass |
+| 2026-12-23 | Build as a Vercel preview (`VERCEL_ENV=preview`): `/robots.txt` is `Disallow: /` | Pass |
+| 2026-12-23 | The live site in Google Search Console and a share preview on WhatsApp | **Not run**: needs the deployed domain and the owner's Search Console access |
 | 2026-12-22 | Against a fake Moodle: save a tier price as admin → the cached `/pricing` page goes HIT → MISS and shows the new price on the next request; the editor reads it at once | Pass |
 | 2026-12-22 | Production server, Moodle unreachable: `/courses`, `/pricing`, `/courses/[slug]` answer 500 with the error page (checked in headless Edge: message, "Try again", reference matching the server log); `/`, `/about`, `/events` 200 with the featured strip hidden | Pass |
 | 2026-12-22 | CI steps run locally: clean `npm ci` (lockfile in sync), lint `--max-warnings=0`, `tsc`, `npm audit --omit=dev --audit-level=high`, secret scan `--all` and `--push main..HEAD`; workflow YAML parses | Pass. The workflow itself first runs on GitHub after the push |

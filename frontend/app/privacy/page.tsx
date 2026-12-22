@@ -1,6 +1,13 @@
 import { BRAND } from "@/lib/brand";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Privacy policy",
+  description: `How ${BRAND.name} collects, uses and protects your personal data.`,
+  path: "/privacy",
+});
 
 const lastUpdated = "December 2026";
 

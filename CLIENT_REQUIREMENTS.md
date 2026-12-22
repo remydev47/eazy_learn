@@ -147,6 +147,7 @@ When we're ready, we'll need login access to:
 - [ ] Business email account
 - [ ] Payment provider accounts (once created)
 - [ ] An error-monitoring account (Sentry, free). Optional: we can create it and hand it over to you
+- [ ] A Google account for Google Search Console (free), which shows how people find the site on Google. We'll send one record to add to your domain to prove it's yours
 
 **Don't send passwords by email or WhatsApp.** When the time comes, we'll set up a secure way to share them.
 

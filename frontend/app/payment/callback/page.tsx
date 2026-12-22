@@ -3,6 +3,14 @@ import { CheckCircle2, Clock, XCircle } from 'lucide-react'
 import { after } from 'next/server'
 import { fulfillPayment, type FulfillResult } from '@/lib/payments'
 import { sendReceiptOnce } from '@/lib/receipts'
+import { pageMetadata } from '@/lib/seo'
+
+export const metadata = pageMetadata({
+  title: 'Payment status',
+  description: 'The result of your payment and course enrolment.',
+  path: '/payment/callback',
+  noIndex: true,
+})
 
 export const dynamic = 'force-dynamic'
 

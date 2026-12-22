@@ -7,6 +7,13 @@ import { AuthError } from "next-auth";
 import { ROLE_HOME } from "@/lib/roles";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Sign in",
+  description: `Sign in to your ${BRAND.name} account to continue your courses.`,
+  path: "/login",
+});
 
 interface LoginSearchParams {
   searchParams: Promise<{ callbackUrl?: string; error?: string; reset?: string }>;

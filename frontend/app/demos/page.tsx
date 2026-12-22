@@ -3,8 +3,13 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { PlayCircle } from "lucide-react";
 import { DEMO_VIDEOS, BLOG_POSTS } from "@/lib/demos";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Demos & Blog" };
+export const metadata = pageMetadata({
+  title: "Demos & insights",
+  description: "See the platform in action, and read our take on learning tech in Kenya.",
+  path: "/demos",
+});
 
 function fmt(iso: string) {
   return formatDate(iso, { day: "numeric", month: "long", year: "numeric" });

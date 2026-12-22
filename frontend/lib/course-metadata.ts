@@ -48,16 +48,17 @@ const PLACEHOLDER_INSTRUCTORS = [
   { name: "James Mbatha",   title: "ML Engineer",           initials: "JM", color: "bg-rose-500",    bio: "Builds production ML systems at scale. PhD in applied math, focused on making AI accessible to African startups." },
 ];
 
+// Must name files that exist in public/assets (a wrong name shows a broken thumbnail).
 const FALLBACK_IMAGES = [
-  "/assets/less1.webp",
   "/assets/less2.webp",
   "/assets/less3.webp",
   "/assets/less4.webp",
-  "/assets/less5.webp",
-  "/assets/less6.webp",
-  "/assets/less7.webp",
-  "/assets/less8.webp",
+  "/assets/less5.avif",
+  "/assets/less6.avif",
+  "/assets/less7.avif",
+  "/assets/less8.avif",
   "/assets/less9.webp",
+  "/assets/less10.webp",
 ];
 
 // Keyed by course shortname (matches the seed in infra/moodle/seed-full-catalog.sh).

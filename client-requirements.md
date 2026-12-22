@@ -214,6 +214,7 @@ The client creates each account (or already has it) and invites the developer. I
 | Upstash Redis | **[OPTIONAL]** Shared rate limits | Free tier is enough |
 | Cloudflare (Turnstile) | **[OPTIONAL]** CAPTCHA on signup and contact forms | Free |
 | Sentry | **[OPTIONAL]** Error monitoring: tells the team about crashes and failed payments or enrolments | Free Developer plan for one user. Choose the data region (EU or US) at sign-up; it can't be changed later |
+| Google Search Console, Bing Webmaster Tools | **[RECOMMENDED]** Shows how the site appears in search; the sitemap (`/sitemap.xml`) is submitted here | Free. Owned by the client's Google/Microsoft account; verified with a DNS record on the domain |
 
 ---
 

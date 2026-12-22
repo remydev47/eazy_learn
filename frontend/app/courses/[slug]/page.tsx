@@ -12,6 +12,9 @@ import CourseCheckoutButton from "@/components/CourseCheckoutButton";
 import FreeEnrollButton from "@/components/FreeEnrollButton";
 import { getTierByLevel } from "@/lib/tiers";
 import { getPricing, tierPrice } from "@/lib/pricing";
+import JsonLd from "@/components/JsonLd";
+import { courseDescription, courseJsonLd, coursePath, pageMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
 
 // ISR: detail pages refresh hourly. New courses added to Moodle after deploy
 // render on demand (dynamicParams defaults to true).
@@ -30,6 +33,19 @@ export async function generateStaticParams() {
 
 interface Props {
   params: Promise<{ slug: string }>;
+}
+
+// Shares the page's Moodle lookup (getCatalogCourseBySlug is memoised per request).
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const course = await getCatalogCourseBySlug(slug);
+  if (!course) return { title: "Course not found", robots: { index: false } };
+  return pageMetadata({
+    title: course.title,
+    description: courseDescription(course),
+    path: coursePath(course.slug),
+    image: { url: course.image, alt: course.title },
+  });
 }
 
 export default async function CourseDetailPage({ params }: Props) {
@@ -66,6 +82,7 @@ export default async function CourseDetailPage({ params }: Props) {
     <>
       <Navbar />
       <main>
+        <JsonLd data={courseJsonLd(course, singlePrice, free)} />
         {/* ── Hero header ── */}
         <div className="bg-[#1c1c1e] text-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">

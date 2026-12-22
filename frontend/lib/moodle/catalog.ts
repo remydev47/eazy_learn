@@ -2,6 +2,7 @@
 // frontend's existing CourseData shape so the UI layer doesn't need rewriting.
 
 import 'server-only'
+import { cache } from 'react'
 import { moodleAPI } from './client'
 import type { MoodleCourse } from './types'
 import { getCourseMetadata, KNOWN_SHORTNAMES } from '../course-metadata'
@@ -124,9 +125,9 @@ export async function getCatalog(): Promise<CourseData[]> {
 /**
  * Look up a single course by its URL slug (= Moodle shortname). Returns null only when
  * the course doesn't exist; an outage throws (null during a build), so it's never cached
- * as a 404.
+ * as a 404. Memoised per request, so a page and its generateMetadata share one lookup.
  */
-export async function getCatalogCourseBySlug(slug: string): Promise<CourseData | null> {
+export const getCatalogCourseBySlug = cache(async (slug: string): Promise<CourseData | null> => {
   try {
     const [result, pricing] = await Promise.all([
       moodleAPI.getCoursesByField('shortname', slug, { revalidate: 60 }),
@@ -146,4 +147,4 @@ export async function getCatalogCourseBySlug(slug: string): Promise<CourseData |
     console.error(`[catalog] getCatalogCourseBySlug(${slug}) failed during build:`, err)
     return null
   }
-}
+})

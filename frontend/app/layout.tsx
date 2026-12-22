@@ -4,6 +4,8 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import Providers from "@/components/Providers";
 import { BRAND } from "@/lib/brand";
+import { canonicalOrigin } from "@/lib/site-url";
+import { OG_LOCALE, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -12,13 +14,26 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+// Defaults for every page. Public pages set their own title, description, canonical
+// link and share preview with pageMetadata() (lib/seo.ts).
 export const metadata: Metadata = {
+  // Turns the relative paths in page metadata (canonical, og:url, images) into
+  // absolute URLs on the public site.
+  metadataBase: new URL(canonicalOrigin()),
   title: {
-    default: `${BRAND.name} — Build Real Skills With Expert-Led Courses`,
+    default: SITE_TITLE,
     template: `%s | ${BRAND.name}`,
   },
-  description:
-    "Industry-focused tech courses designed for career growth. Real-world projects, professional certifications, and a global community.",
+  description: SITE_DESCRIPTION,
+  applicationName: BRAND.name,
+  openGraph: {
+    type: "website",
+    siteName: BRAND.name,
+    locale: OG_LOCALE,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: "summary" },
 };
 
 // No auth() here: reading the session in the root layout makes every route dynamic,

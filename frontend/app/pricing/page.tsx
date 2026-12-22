@@ -5,6 +5,13 @@ import TierCheckoutButton from "@/components/TierCheckoutButton";
 import { getCatalog } from "@/lib/moodle/catalog";
 import { TIERS } from "@/lib/tiers";
 import { getPricing, tierPrice } from "@/lib/pricing";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Pricing",
+  description: `One payment unlocks a whole level, or buy a single course. Prices in ${BRAND.currency}; pay with M-Pesa or card.`,
+  path: "/pricing",
+});
 
 export const revalidate = 60;
 
