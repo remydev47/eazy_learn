@@ -1,6 +1,7 @@
 import { formatMoney } from "@/lib/brand";
 import Image from "next/image";
 import type { CourseData } from "@/lib/courses";
+import { coursePath } from "@/lib/course-links";
 
 const levelColors: Record<string, string> = {
   Beginner: "bg-emerald-500",
@@ -16,7 +17,7 @@ interface Props {
 
 export default function CourseCard({ course, variant = "grid" }: Props) {
   // Headless: cards always link to our own detail page, never Moodle.
-  const courseUrl = `/courses/${course.slug}`;
+  const courseUrl = coursePath(course.slug);
   void variant;
 
   return (

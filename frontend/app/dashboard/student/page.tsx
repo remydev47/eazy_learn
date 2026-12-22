@@ -12,11 +12,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { moodleAPI } from "@/lib/moodle/client";
-import { getCatalog } from "@/lib/moodle/catalog";
+import { courseThumbnail, getCatalog } from "@/lib/moodle/catalog";
 import { getCourseMetadata } from "@/lib/course-metadata";
 import type { MoodleCourse } from "@/lib/moodle/types";
 import { auth, signOut } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { coursePath, learnPath, livePath } from "@/lib/course-links";
 
 // Always render with the signed-in user's live Moodle data.
 export const dynamic = "force-dynamic";
@@ -79,10 +80,9 @@ function mapCourseForCard(
   teachers: Map<number, string[]>,
 ): DashboardCourse {
   const progress = typeof course.progress === "number" ? Math.round(course.progress) : 0;
-  // Moodle returns courseimage as either a real file URL or a generated SVG that
-  // requires auth — fall back to local marketing images so the card always renders.
-  const isGeneratedSvg = course.courseimage?.includes("/generated/course.svg") ?? true;
-  const image = isGeneratedSvg ? fallbackImages[index % fallbackImages.length] : course.courseimage!;
+  // The uploaded course image through our proxy; without one (Moodle would show a
+  // generated pattern), a local picture so the card always renders.
+  const image = courseThumbnail(course) ?? fallbackImages[index % fallbackImages.length];
   const initials = teachers.get(course.id) ?? [];
   return {
     id: course.id,
@@ -321,7 +321,7 @@ export default async function StudentDashboardPage() {
                   <span className="text-sm text-white/80">{inProgress.progress}% Complete</span>
                 </div>
                 <Link
-                  href={`/learn/${inProgress.slug}`}
+                  href={learnPath(inProgress.slug)}
                   className="inline-flex items-center gap-2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
                 >
                   <PlayCircle className="w-4 h-4" />
@@ -383,13 +383,13 @@ export default async function StudentDashboardPage() {
                       />
                       <div className="mt-4 flex gap-2">
                         <Link
-                          href={`/learn/${course.slug}`}
+                          href={learnPath(course.slug)}
                           className="flex-1 text-center text-xs font-semibold bg-slate-900 text-white py-2 rounded-lg hover:bg-slate-800 transition-colors"
                         >
                           Course content
                         </Link>
                         <Link
-                          href={`/live/${course.slug}`}
+                          href={livePath(course.slug)}
                           className="flex-1 text-center text-xs font-semibold border border-brand text-brand py-2 rounded-lg hover:bg-blue-50 transition-colors"
                         >
                           Join Live Class
@@ -423,7 +423,7 @@ export default async function StudentDashboardPage() {
                     </div>
                   </div>
                   <Link
-                    href={`/courses/${recommended.slug}`}
+                    href={coursePath(recommended.slug)}
                     className="inline-flex items-center justify-center bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors shrink-0"
                   >
                     View Course

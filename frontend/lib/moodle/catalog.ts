@@ -4,6 +4,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { moodleAPI } from './client'
+import { toTokenFileUrl } from './files'
 import type { MoodleCourse } from './types'
 import { getCourseMetadata, KNOWN_SHORTNAMES } from '../course-metadata'
 import type { CourseData, Level } from '../courses'
@@ -23,10 +24,20 @@ function levelFromCategory(categoryname?: string): Level | null {
   return null
 }
 
-/** Moodle course "overview" image → our public thumbnail proxy (token added server-side). */
-function overviewImage(course: MoodleCourse): string | null {
+/**
+ * The course's uploaded image as a path on our public thumbnail proxy (which adds the
+ * token server-side), or null when there's none to show. Reads the overview files, or
+ * the `courseimage` URL that core_enrol_get_users_courses returns instead. Moodle's
+ * generated pattern for courses without an image (course/generated/course.svg) doesn't
+ * count. Only URLs the proxy accepts are used, so a card never points at a dead image,
+ * and next/image never sees Moodle's host (no remote hosts are allowed).
+ */
+export function courseThumbnail(course: Pick<MoodleCourse, 'overviewfiles' | 'courseimage'>): string | null {
   const file = course.overviewfiles?.find((f) => f.mimetype?.startsWith('image/') && f.fileurl)
-  return file ? `/api/course-image?url=${encodeURIComponent(file.fileurl)}` : null
+  const url = file?.fileurl ?? course.courseimage
+  // Only a validity check: the token-carrying URL it returns is never used here.
+  if (!url || !toTokenFileUrl(url, { component: 'course', filearea: 'overviewfiles' })) return null
+  return `/api/course-image?url=${encodeURIComponent(url)}`
 }
 
 function stripHtml(html: string): string {
@@ -47,7 +58,7 @@ export function mapMoodleCourse(course: MoodleCourse): CourseData {
   //  • image  → the uploaded course image (falls back to a placeholder)
   //  • category badge → topical label for known courses, else the Moodle category
   const level = levelFromCategory(course.categoryname) ?? meta.level
-  const image = overviewImage(course) ?? meta.image
+  const image = courseThumbnail(course) ?? meta.image
   const category = KNOWN.has(course.shortname)
     ? meta.category
     : (course.categoryname?.trim() || meta.category)
@@ -122,12 +133,15 @@ export async function getCatalog(): Promise<CourseData[]> {
   }
 }
 
+/** A course looked up by slug, with whether it's hidden in Moodle ("Course visibility: Hide"). */
+export type CourseBySlug = CourseData & { hidden: boolean }
+
 /**
  * Look up a single course by its URL slug (= Moodle shortname). Returns null only when
  * the course doesn't exist; an outage throws (null during a build), so it's never cached
  * as a 404. Memoised per request, so a page and its generateMetadata share one lookup.
  */
-export const getCatalogCourseBySlug = cache(async (slug: string): Promise<CourseData | null> => {
+const lookupCourseBySlug = cache(async (slug: string): Promise<CourseBySlug | null> => {
   try {
     const [result, pricing] = await Promise.all([
       moodleAPI.getCoursesByField('shortname', slug, { revalidate: 60 }),
@@ -141,10 +155,30 @@ export const getCatalogCourseBySlug = cache(async (slug: string): Promise<Course
       priceKes: coursePrice(pricing, mapped.level),
       price: coursePrice(pricing, mapped.level),
       isFree: isFree(pricing, mapped.slug),
+      hidden: course.visible === 0,
     }
   } catch (err) {
     if (!isBuildPhase()) throw err
-    console.error(`[catalog] getCatalogCourseBySlug(${slug}) failed during build:`, err)
+    console.error('[catalog] course lookup failed during build:', err, { slug })
     return null
   }
 })
+
+/**
+ * A course for the public pages, checkout and free enrolment. A course hidden in
+ * Moodle counts as not found, as in the catalog and the sitemap: it can't be seen,
+ * bought or joined until it's shown again.
+ */
+export async function getCatalogCourseBySlug(slug: string): Promise<CourseBySlug | null> {
+  const course = await lookupCourseBySlug(slug)
+  return course && !course.hidden ? course : null
+}
+
+/**
+ * A course including hidden ones, for the course player and the live room. Moodle
+ * keeps hidden courses from students but not from staff, and those pages do the same:
+ * check `hidden` before letting a learner in.
+ */
+export function getCourseBySlugIncludingHidden(slug: string): Promise<CourseBySlug | null> {
+  return lookupCourseBySlug(slug)
+}

@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { Progress } from "@/components/ui/progress";
 import { auth } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
+import { courseThumbnail } from "@/lib/moodle/catalog";
 import StudentSidebar from "@/components/dashboard/StudentSidebar";
+import { learnPath, livePath } from "@/lib/course-links";
 
 export const dynamic = "force-dynamic";
 
@@ -15,16 +17,14 @@ export default async function MyCoursesPage() {
   if (!session?.user) redirect("/login");
 
   const raw = await moodleAPI.getEnrolledCourses(session.user.moodleId).catch(() => []);
-  const courses = raw.map((c, i) => {
-    const isSvg = c.courseimage?.includes("/generated/course.svg") ?? true;
-    return {
-      id: c.id,
-      slug: c.shortname,
-      title: c.fullname,
-      progress: typeof c.progress === "number" ? Math.round(c.progress) : 0,
-      image: isSvg ? fallbackImages[i % fallbackImages.length] : c.courseimage!,
-    };
-  });
+  const courses = raw.map((c, i) => ({
+    id: c.id,
+    slug: c.shortname,
+    title: c.fullname,
+    progress: typeof c.progress === "number" ? Math.round(c.progress) : 0,
+    // The uploaded image through our proxy, else a local picture.
+    image: courseThumbnail(c) ?? fallbackImages[i % fallbackImages.length],
+  }));
 
   return (
     <div className="min-h-screen flex bg-gray-50">
@@ -55,8 +55,8 @@ export default async function MyCoursesPage() {
                     </div>
                     <Progress value={course.progress} className="mt-2 h-1.5 [&>div]:bg-brand" />
                     <div className="mt-4 flex gap-2">
-                      <Link href={`/learn/${course.slug}`} className="flex-1 text-center text-xs font-semibold bg-slate-900 text-white py-2 rounded-lg hover:bg-slate-800">Course content</Link>
-                      <Link href={`/live/${course.slug}`} className="flex-1 text-center text-xs font-semibold border border-brand text-brand py-2 rounded-lg hover:bg-blue-50">Join Live Class</Link>
+                      <Link href={learnPath(course.slug)} className="flex-1 text-center text-xs font-semibold bg-slate-900 text-white py-2 rounded-lg hover:bg-slate-800">Course content</Link>
+                      <Link href={livePath(course.slug)} className="flex-1 text-center text-xs font-semibold border border-brand text-brand py-2 rounded-lg hover:bg-blue-50">Join Live Class</Link>
                     </div>
                   </div>
                 </div>

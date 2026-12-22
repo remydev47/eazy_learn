@@ -22,6 +22,7 @@ import { Progress } from "@/components/ui/progress";
 import { EngagementChart } from "@/components/dashboard/EngagementChart";
 import { auth, signOut } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
+import { courseThumbnail } from "@/lib/moodle/catalog";
 import type { MoodleCourse, MoodleUser } from "@/lib/moodle/types";
 
 const navItems = [
@@ -82,10 +83,8 @@ async function getTaughtCourses(
       // average comes with the local_kodeclass plugin's SQL aggregates (Phase 1).
       const completion: number | null = null;
 
-      const isGeneratedSvg = course.courseimage?.includes("/generated/course.svg") ?? true;
-      const image = isGeneratedSvg
-        ? fallbackImages[idx % fallbackImages.length]
-        : course.courseimage!;
+      // The uploaded image through our proxy, else a local picture.
+      const image = courseThumbnail(course) ?? fallbackImages[idx % fallbackImages.length];
 
       taught.push({
         id: course.id,

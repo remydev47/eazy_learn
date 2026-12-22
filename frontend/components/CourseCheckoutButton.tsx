@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { coursePath } from "@/lib/course-links";
 
 /** Buy a SINGLE course. Starts a Paystack checkout for just this course. */
 export default function CourseCheckoutButton({ slug, label, className }: {
@@ -21,7 +22,7 @@ export default function CourseCheckoutButton({ slug, label, className }: {
         body: JSON.stringify({ slug }),
       });
       if (res.status === 401) {
-        router.push(`/login?callbackUrl=${encodeURIComponent(`/courses/${slug}`)}`);
+        router.push(`/login?callbackUrl=${encodeURIComponent(coursePath(slug))}`);
         return;
       }
       const data = await res.json();

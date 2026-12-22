@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { moodleAPI } from "@/lib/moodle/client";
 import StudentSidebar from "@/components/dashboard/StudentSidebar";
 import { nowSec as currentSec } from "@/lib/request-time";
+import { livePath } from "@/lib/course-links";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function SchedulePage() {
               {enrolled.map((c) => (
                 <div key={c.id} className="flex items-center justify-between px-5 py-4">
                   <span className="text-sm font-medium text-slate-800">{c.fullname}</span>
-                  <Link href={`/live/${c.shortname}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline">
+                  <Link href={livePath(c.shortname)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline">
                     <Video className="w-3.5 h-3.5" /> Join room
                   </Link>
                 </div>

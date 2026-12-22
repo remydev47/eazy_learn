@@ -7,6 +7,7 @@ import { EVENTS, type KcEvent } from "@/lib/events";
 import { JITSI_DOMAIN } from "@/lib/live";
 import { nowMs } from "@/lib/request-time";
 import { pageMetadata } from "@/lib/seo";
+import { livePath } from "@/lib/course-links";
 
 export const metadata = pageMetadata({
   title: "Events & webinars",
@@ -34,7 +35,7 @@ export default function EventsPage() {
 
   const joinHref = (e: KcEvent) =>
     e.type === "class" && e.courseSlug
-      ? `/live/${e.courseSlug}`
+      ? livePath(e.courseSlug)
       : e.joinRoom
         ? `https://${JITSI_DOMAIN}/${e.joinRoom}`
         : "#";

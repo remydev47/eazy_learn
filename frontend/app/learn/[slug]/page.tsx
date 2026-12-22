@@ -2,8 +2,10 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { FileText, Video, Link2 } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { getCatalogCourseBySlug } from "@/lib/moodle/catalog";
+import { getCourseBySlugIncludingHidden } from "@/lib/moodle/catalog";
 import { moodleAPI } from "@/lib/moodle/client";
+import { coursePath, learnPath, livePath, slugFromParam } from "@/lib/course-links";
+import CourseUnavailable from "@/components/CourseUnavailable";
 import { rewriteAndSanitize } from "@/lib/moodle/html";
 import type { CourseModule } from "@/lib/moodle/types";
 import NoContextMenu from "@/components/learn/NoContextMenu";
@@ -100,20 +102,27 @@ function ModuleView({ m }: { m: CourseModule }) {
 }
 
 export default async function LearnPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  const slug = slugFromParam((await params).slug);
   const session = await auth();
-  if (!session?.user?.moodleId) redirect(`/login?callbackUrl=${encodeURIComponent(`/learn/${slug}`)}`);
+  if (!session?.user?.moodleId) redirect(`/login?callbackUrl=${encodeURIComponent(learnPath(slug))}`);
 
-  const course = await getCatalogCourseBySlug(slug);
+  const course = await getCourseBySlugIncludingHidden(slug);
   if (!course?.moodleId) notFound();
 
   // Gate: enrolled students (or staff) only.
-  let allowed = session.user.role === "admin" || session.user.role === "instructor";
+  const staff = session.user.role === "admin" || session.user.role === "instructor";
+  let allowed = staff;
   if (!allowed) {
     try {
       const enrolled = await moodleAPI.getEnrolledCourses(session.user.moodleId, { revalidate: 0 });
       allowed = enrolled.some((c) => c.id === course.moodleId);
     } catch { allowed = false; }
+  }
+  // Hidden in Moodle: staff still get in; enrolled learners are told it's closed; anyone
+  // else gets the same 404 as on the course page.
+  if (course.hidden && !staff) {
+    if (!allowed) notFound();
+    return <CourseUnavailable title={course.title} />;
   }
   if (!allowed) {
     return (
@@ -121,7 +130,7 @@ export default async function LearnPage({ params }: { params: Promise<{ slug: st
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm max-w-md w-full p-8 text-center">
           <h1 className="text-2xl font-bold text-slate-900 mb-2">Enrol to access this course</h1>
           <p className="text-slate-500 mb-6">Buy <strong>{course.title}</strong> to start learning.</p>
-          <Link href={`/courses/${slug}`} className="inline-block bg-brand hover:bg-brand-dark text-white font-semibold px-6 py-3 rounded-lg">View course</Link>
+          <Link href={coursePath(slug)} className="inline-block bg-brand hover:bg-brand-dark text-white font-semibold px-6 py-3 rounded-lg">View course</Link>
         </div>
       </main>
     );
@@ -149,7 +158,7 @@ export default async function LearnPage({ params }: { params: Promise<{ slug: st
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link href="/dashboard/student" className="text-sm text-slate-500 hover:text-slate-900">← My dashboard</Link>
           <span className="text-sm font-semibold text-slate-800 truncate px-3">{course.title}</span>
-          <Link href={`/live/${slug}`} className="text-xs font-semibold text-brand hover:underline whitespace-nowrap">Join Live</Link>
+          <Link href={livePath(slug)} className="text-xs font-semibold text-brand hover:underline whitespace-nowrap">Join Live</Link>
         </div>
       </header>
 

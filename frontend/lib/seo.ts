@@ -1,6 +1,7 @@
 import 'server-only'
 import type { Metadata } from 'next'
 import { BRAND } from './brand'
+import { coursePath } from './course-links'
 import type { CourseData } from './courses'
 import { canonicalOrigin } from './site-url'
 
@@ -50,10 +51,6 @@ export function pageMetadata({ title, description, path, image, noIndex }: PageS
 /** An absolute URL on the public site, for the sitemap and structured data. */
 export function absoluteUrl(pathOrUrl: string): string {
   return new URL(pathOrUrl, canonicalOrigin()).toString()
-}
-
-export function coursePath(slug: string): string {
-  return `/courses/${encodeURIComponent(slug)}`
 }
 
 /** The course's own summary, or a plain sentence when Moodle has none. */

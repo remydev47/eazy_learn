@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { getCatalogCourseBySlug } from "@/lib/moodle/catalog";
+import { getCourseBySlugIncludingHidden } from "@/lib/moodle/catalog";
 import { moodleAPI } from "@/lib/moodle/client";
 import { roomForCourse, JITSI_DOMAIN } from "@/lib/live";
+import { livePath, slugFromParam } from "@/lib/course-links";
+import CourseUnavailable from "@/components/CourseUnavailable";
 
 export const dynamic = "force-dynamic";
 
@@ -12,19 +14,20 @@ export default async function LiveClassPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
+  const slug = slugFromParam((await params).slug);
 
   const session = await auth();
   if (!session?.user?.moodleId) {
-    redirect(`/login?callbackUrl=${encodeURIComponent(`/live/${slug}`)}`);
+    redirect(`/login?callbackUrl=${encodeURIComponent(livePath(slug))}`);
   }
 
-  const course = await getCatalogCourseBySlug(slug);
+  const course = await getCourseBySlugIncludingHidden(slug);
   if (!course || !course.moodleId) notFound();
 
   // Gate: only enrolled students (or staff) can join a paid course's live room.
   const role = session.user.role;
-  let allowed = role === "admin" || role === "instructor";
+  const staff = role === "admin" || role === "instructor";
+  let allowed = staff;
   if (!allowed) {
     try {
       const enrolled = await moodleAPI.getEnrolledCourses(session.user.moodleId, { revalidate: 0 });
@@ -32,6 +35,13 @@ export default async function LiveClassPage({
     } catch {
       allowed = false;
     }
+  }
+
+  // Hidden in Moodle: staff still get in; enrolled learners are told it's closed; anyone
+  // else gets the same 404 as on the course page.
+  if (course.hidden && !staff) {
+    if (!allowed) notFound();
+    return <CourseUnavailable title={course.title} />;
   }
 
   if (!allowed) {

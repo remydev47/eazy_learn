@@ -13,7 +13,8 @@ import FreeEnrollButton from "@/components/FreeEnrollButton";
 import { getTierByLevel } from "@/lib/tiers";
 import { getPricing, tierPrice } from "@/lib/pricing";
 import JsonLd from "@/components/JsonLd";
-import { courseDescription, courseJsonLd, coursePath, pageMetadata } from "@/lib/seo";
+import { courseDescription, courseJsonLd, pageMetadata } from "@/lib/seo";
+import { coursePath, slugFromParam } from "@/lib/course-links";
 import type { Metadata } from "next";
 
 // ISR: detail pages refresh hourly. New courses added to Moodle after deploy
@@ -37,7 +38,7 @@ interface Props {
 
 // Shares the page's Moodle lookup (getCatalogCourseBySlug is memoised per request).
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+  const slug = slugFromParam((await params).slug);
   const course = await getCatalogCourseBySlug(slug);
   if (!course) return { title: "Course not found", robots: { index: false } };
   return pageMetadata({
@@ -49,7 +50,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CourseDetailPage({ params }: Props) {
-  const { slug } = await params;
+  const slug = slugFromParam((await params).slug);
+  // Hidden in Moodle counts as not found (getCatalogCourseBySlug), as in the catalog.
   const course = await getCatalogCourseBySlug(slug);
 
   if (!course) notFound();

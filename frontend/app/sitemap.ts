@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCatalog } from "@/lib/moodle/catalog";
-import { absoluteUrl, coursePath } from "@/lib/seo";
+import { coursePath } from "@/lib/course-links";
+import { absoluteUrl } from "@/lib/seo";
 
 // Public pages worth finding in search. Sign-in, account and payment pages, and the
 // dashboard preview (/demo), are left out.

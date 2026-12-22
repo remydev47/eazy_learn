@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { coursePath } from "@/lib/course-links";
 
 /** Enrol in a free course directly (no payment). Sends to login first if needed. */
 export default function FreeEnrollButton({ slug }: { slug: string }) {
@@ -19,7 +20,7 @@ export default function FreeEnrollButton({ slug }: { slug: string }) {
         body: JSON.stringify({ slug }),
       });
       if (res.status === 401) {
-        router.push(`/login?callbackUrl=${encodeURIComponent(`/courses/${slug}`)}`);
+        router.push(`/login?callbackUrl=${encodeURIComponent(coursePath(slug))}`);
         return;
       }
       if (!res.ok) throw new Error("Could not enrol. Please try again.");

@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { CourseData, Level } from "@/lib/courses";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { coursePath } from "@/lib/course-links";
 function priceLabel(c: CourseData) {
   return c.isFree ? "Free" : formatMoney(c.priceKes ?? c.price);
 }
@@ -153,7 +154,7 @@ export default function CoursesCatalogClient({ courses }: Props) {
           ) : viewMode === "grid" ? (
             <div className="grid md:grid-cols-3 gap-6">
               {paginated.map((course) => (
-                <Link key={course.id} href={`/courses/${course.slug}`} className="group block bg-white border border-slate-100 rounded-xl overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                <Link key={course.id} href={coursePath(course.slug)} className="group block bg-white border border-slate-100 rounded-xl overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
                   <div className="relative h-44 overflow-hidden">
                     <Image
                       src={course.image}
@@ -182,7 +183,7 @@ export default function CoursesCatalogClient({ courses }: Props) {
           ) : (
             <div className="flex flex-col gap-4">
               {paginated.map((course) => (
-                <Link key={course.id} href={`/courses/${course.slug}`} className="group flex bg-white border border-slate-100 rounded-xl overflow-hidden hover:shadow-md transition-all duration-200">
+                <Link key={course.id} href={coursePath(course.slug)} className="group flex bg-white border border-slate-100 rounded-xl overflow-hidden hover:shadow-md transition-all duration-200">
                   <div className="relative w-48 shrink-0 overflow-hidden">
                     <Image
                       src={course.image}
