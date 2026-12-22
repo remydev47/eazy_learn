@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Blocks commits that add passwords, keys, tokens or other secrets.
+# Rules and how to handle a false positive: scripts/secret-scan.sh
+exec bash "$(git rev-parse --show-toplevel)/scripts/secret-scan.sh" --staged

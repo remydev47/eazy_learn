@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "prepare": "git -C .. config core.hooksPath .githooks || exit 0",
+    "secret-scan": "bash ../scripts/secret-scan.sh --all"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

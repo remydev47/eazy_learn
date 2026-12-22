@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Second line of defence: scans every commit about to be pushed, so a secret
+# committed with `git commit --no-verify` (or before the hooks were installed)
+# still can't leave this machine. Rules: scripts/secret-scan.sh
+#
+# Git feeds one line per ref being pushed: <local ref> <local sha> <remote ref> <remote sha>
+
+scanner="$(git rev-parse --show-toplevel)/scripts/secret-scan.sh"
+is_zero() { case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac; }
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  is_zero "$local_sha" && continue # deleting a remote branch: nothing to scan
+
+  if is_zero "$remote_sha" || ! git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+    # New branch (or remote history we don't have): commits not on any remote yet.
+    bash "$scanner" --push "$local_sha" --not --remotes || status=1
+  else
+    bash "$scanner" --push "${remote_sha}..${local_sha}" || status=1
+  fi
+done
+exit $status
