@@ -40,6 +40,8 @@ export interface MoodleUser {
 export interface CourseModuleContent {
   type: string // 'file' | 'url' | ...
   filename: string
+  /** The file's folder within the activity, "/" for the top. */
+  filepath?: string
   fileurl?: string
   mimetype?: string
   filesize?: number

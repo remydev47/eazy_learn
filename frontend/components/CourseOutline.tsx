@@ -1,16 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, FileText, Link2, PlayCircle, StickyNote, Circle } from "lucide-react";
-import type { OutlineItemKind, OutlineSection } from "@/lib/courses";
-
-const KIND: Record<OutlineItemKind, { label: string; Icon: typeof FileText }> = {
-  video: { label: "Video", Icon: PlayCircle },
-  document: { label: "File", Icon: FileText },
-  page: { label: "Reading", Icon: StickyNote },
-  link: { label: "Link", Icon: Link2 },
-  other: { label: "Activity", Icon: Circle },
-};
+import { ChevronDown } from "lucide-react";
+import type { OutlineSection } from "@/lib/courses";
+import { LESSON_KINDS } from "@/components/lesson-kinds";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -53,7 +46,7 @@ export default function CourseOutline({ outline }: { outline: OutlineSection[] }
               {expanded && (
                 <ul className="divide-y divide-slate-100 bg-white">
                   {section.items.map((item, i) => {
-                    const { label, Icon } = KIND[item.kind];
+                    const { label, Icon } = LESSON_KINDS[item.kind];
                     return (
                       <li key={i} className="flex items-center justify-between gap-4 px-5 py-3.5">
                         <span className="flex items-center gap-3 min-w-0">

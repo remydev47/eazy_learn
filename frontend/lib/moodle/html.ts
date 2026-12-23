@@ -43,5 +43,7 @@ export function rewriteAndSanitize(html: string | null | undefined): string {
     },
     // Only the video hosts we actually embed — never arbitrary iframes.
     allowedIframeHostnames: ['www.youtube.com', 'youtube.com', 'player.vimeo.com'],
+    // An iframe whose src was refused (another host) would be an empty box: drop it.
+    exclusiveFilter: (frame) => frame.tag === 'iframe' && !frame.attribs.src,
   })
 }

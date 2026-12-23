@@ -22,7 +22,7 @@ export interface CourseData {
 }
 
 /** What an item in a course outline is, for its icon and label. */
-export type OutlineItemKind = "video" | "document" | "page" | "link" | "other";
+export type OutlineItemKind = "video" | "document" | "page" | "link";
 
 /**
  * One section of a course's public outline: the titles of what a learner will find in

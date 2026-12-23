@@ -6,6 +6,9 @@
 export const coursePath = (slug: string) => `/courses/${encodeURIComponent(slug)}`;
 export const learnPath = (slug: string) => `/learn/${encodeURIComponent(slug)}`;
 export const livePath = (slug: string) => `/live/${encodeURIComponent(slug)}`;
+/** One lesson in the course player; `lesson` is a key from buildLessons(). */
+export const lessonPath = (slug: string, lesson: string) =>
+  `${learnPath(slug)}?lesson=${encodeURIComponent(lesson)}`;
 
 /**
  * The Moodle short name from a `[slug]` route param. At request time (rendering on
